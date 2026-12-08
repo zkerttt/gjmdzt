@@ -1,4 +1,24 @@
+# 隐私设置：禁止所有搜索引擎抓取和索引
+# 站点仅限拿到链接的人访问
 User-agent: *
-Allow: /
+Disallow: /
+Noindex: /
 
-Sitemap: https://zkerttt.github.io/gjmdzt/sitemap.xml
+# 明确点名主要搜索引擎
+User-agent: Baiduspider
+Disallow: /
+
+User-agent: Googlebot
+Disallow: /
+
+User-agent: Bingbot
+Disallow: /
+
+User-agent: Sogou web spider
+Disallow: /
+
+User-agent: 360Spider
+Disallow: /
+
+User-agent: YisouSpider
+Disallow: /
