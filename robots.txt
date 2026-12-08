@@ -1,0 +1,5 @@
+# robots.txt — gjmdzt.com
+User-agent: *
+Allow: /
+
+Sitemap: https://gjmdzt.com/sitemap.xml
