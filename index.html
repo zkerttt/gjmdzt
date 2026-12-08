@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>耿嘉曼 · gjmdzt</title>
+<meta name="description" content="耿嘉曼 — 一个喜欢睡觉、吃饭、打三角洲的小猪头。在读研究生。">
+<meta name="theme-color" content="#0B0E14">
+<meta name="author" content="耿嘉曼">
+<meta name="keywords" content="耿嘉曼,gjmdzt,研究生,三角洲行动,个人主页">
+
+<!-- ================= 自定义域名：gjmdzt.com =================
+     买了域名之后，只改下面两处 <link rel="canonical"> 和 og:url 的域名，
+     以及站内所有写死的 https://gjmdzt.com 地址即可（共 4 处）。
+================================================================ -->
+<link rel="canonical" href="https://gjmdzt.com/">
+
+<!-- 社交分享卡片（微信 / QQ / 微博 分享链接时显示的标题图） -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="耿嘉曼">
+<meta property="og:title" content="耿嘉曼 · gjmdzt">
+<meta property="og:description" content="一个喜欢睡觉、吃饭、打三角洲的小猪头。在读研究生。">
+<meta property="og:url" content="https://gjmdzt.com/">
+<meta property="og:image" content="https://gjmdzt.com/photo1.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="1600">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="耿嘉曼 · gjmdzt">
+<meta name="twitter:description" content="一个喜欢睡觉、吃饭、打三角洲的小猪头。">
+<meta name="twitter:image" content="https://gjmdzt.com/photo1.jpg">
+
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐷</text></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐷</text></svg>">
+<style>
+  :root{
+    --bg:#0B0E14;
+    --bg-soft:#0F141C;
+    --card:#141922;
+    --line:#232A38;
+    --line-soft:#1A2030;
+    --text:#E6EAF2;
+    --muted:#8B94A7;
+    --accent:#4EA8DE;
+    --accent-dim:rgba(78,168,222,.14);
+    --radius:14px;
+    --max:1080px;
+    --ease:cubic-bezier(.22,.61,.36,1);
+  }
+
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+    font-size:16px;
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  a{color:inherit;text-decoration:none}
+  ::selection{background:var(--accent-dim);color:#fff}
+  code{
+    font-family:ui-monospace,Consolas,monospace;font-size:.9em;
+    background:rgba(78,168,222,.12);color:#9FD0F0;
+    padding:2px 6px;border-radius:5px;
+  }
+
+  .wrap{width:100%;max-width:var(--max);margin:0 auto;padding:0 24px}
+
+  /* ---------- 导航 ---------- */
+  .nav{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    background:rgba(11,14,20,.72);
+    border-bottom:1px solid var(--line-soft);
+  }
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;height:62px}
+  .brand{
+    font-weight:700;font-size:15px;letter-spacing:.08em;
+    display:flex;align-items:center;gap:8px;
+  }
+  .brand-url{
+    font-weight:400;font-size:11px;letter-spacing:.14em;
+    color:var(--muted);text-transform:lowercase;
+    padding:3px 8px;border-radius:6px;
+    border:1px solid var(--line);background:rgba(20,25,34,.55);
+    transition:color .25s var(--ease),border-color .25s var(--ease);
+  }
+  .brand:hover .brand-url{color:var(--accent);border-color:rgba(78,168,222,.42)}
+  .brand .dot{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--accent);
+    box-shadow:0 0 0 4px rgba(78,168,222,.13);
+  }
+  .nav-links{display:flex;gap:30px;font-size:14px;color:var(--muted)}
+  .nav-links a{transition:color .25s var(--ease);position:relative}
+  .nav-links a:hover{color:var(--text)}
+  .nav-links a::after{
+    content:"";position:absolute;left:0;right:0;bottom:-6px;height:1px;
+    background:var(--accent);transform:scaleX(0);transform-origin:left;
+    transition:transform .3s var(--ease);
+  }
+  .nav-links a:hover::after{transform:scaleX(1)}
+
+  /* ---------- 首屏 ---------- */
+  .hero{
+    position:relative;min-height:100vh;
+    display:flex;align-items:center;
+    padding:120px 0 100px;overflow:hidden;
+  }
+  .hero::before,.hero::after{
+    content:"";position:absolute;border-radius:50%;
+    filter:blur(90px);pointer-events:none;
+  }
+  .hero::before{
+    width:620px;height:620px;top:-180px;right:-140px;
+    background:radial-gradient(circle,rgba(78,168,222,.22),transparent 68%);
+  }
+  .hero::after{
+    width:520px;height:520px;bottom:-200px;left:-160px;
+    background:radial-gradient(circle,rgba(122,92,222,.16),transparent 68%);
+  }
+  .hero .wrap{position:relative;z-index:1}
+
+  /* ---------- 首屏两栏（文字 + 自动滚动的照片） ---------- */
+  .hero-grid{
+    display:grid;
+    grid-template-columns:1fr 336px;
+    gap:72px;
+    align-items:center;
+  }
+
+  /* 外框 */
+  .gallery{
+    position:relative;
+    width:100%;
+    aspect-ratio:3/4;
+    border-radius:22px;
+    overflow:hidden;
+    isolation:isolate;
+    background:
+      radial-gradient(120% 90% at 50% 0%,rgba(78,168,222,.20),transparent 62%),
+      linear-gradient(165deg,#1A2231,#0E131C);
+    border:1px solid #2B3446;
+    box-shadow:
+      0 28px 70px -20px rgba(0,0,0,.75),
+      0 0 0 1px rgba(255,255,255,.03) inset,
+      0 0 60px -18px rgba(78,168,222,.35);
+    /* 上下边缘柔和淡出，滚动时不会硬切 */
+    -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 7%,#000 88%,transparent 100%);
+    mask-image:linear-gradient(180deg,transparent 0,#000 7%,#000 88%,transparent 100%);
+  }
+
+  /* 滚动轨道 */
+  .gallery-track{
+    position:absolute;top:0;left:0;width:100%;
+    display:flex;flex-direction:column;
+    animation:autoScroll 22s linear infinite;
+    will-change:transform;
+  }
+  .gallery:hover .gallery-track{animation-play-state:paused}
+
+  .gallery .slide{
+    position:relative;
+    width:100%;
+    aspect-ratio:3/4;
+    flex:0 0 auto;
+    margin-bottom:14px;      /* 用 margin 而非 gap，保证 -50% 无缝 */
+    overflow:hidden;
+    border-radius:14px;
+    background:linear-gradient(160deg,#1A2231,#0F1621);
+  }
+  .gallery .slide picture{display:block;width:100%;height:100%}
+  .gallery .slide img{
+    width:100%;height:100%;
+    object-fit:cover;display:block;
+    /* 图片未就绪时也占好位，避免布局跳动 */
+    background:linear-gradient(160deg,#1A2231,#0F1621);
+  }
+
+  /* 关键帧：恰好走完前半（即原始两张），循环无跳变 */
+  @keyframes autoScroll{
+    from{transform:translate3d(0,0,0)}
+    to{transform:translate3d(0,-50%,0)}
+  }
+
+  /* 照片上的角标 */
+  .gallery .badge{
+    position:absolute;z-index:4;left:16px;bottom:16px;
+    display:inline-flex;align-items:center;gap:7px;
+    padding:7px 13px;border-radius:999px;
+    font-size:12px;letter-spacing:.06em;color:#DCE4F0;
+    background:rgba(12,17,24,.62);
+    border:1px solid rgba(255,255,255,.10);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  }
+  .gallery .badge .live{
+    width:6px;height:6px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 0 3px rgba(78,168,222,.18);
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .gallery-track{animation:none}
+  }
+
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:13px;color:var(--muted);letter-spacing:.16em;
+    padding:6px 14px;border:1px solid var(--line);border-radius:999px;
+    background:rgba(20,25,34,.6);margin-bottom:28px;
+  }
+
+  h1.name{
+    margin:0;
+    font-size:clamp(46px,9vw,84px);
+    line-height:1.08;font-weight:700;letter-spacing:.04em;
+    background:linear-gradient(180deg,#FFFFFF 0%,#A9B6CB 100%);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+
+  .tagline{
+    margin:22px 0 0;
+    font-size:clamp(17px,2.4vw,21px);
+    color:var(--muted);max-width:32em;
+  }
+  .tagline .pig{margin-right:6px}
+
+  .hero-actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:44px}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;
+    padding:13px 26px;border-radius:10px;
+    font-size:15px;font-weight:600;border:1px solid transparent;
+    transition:transform .25s var(--ease),background .25s var(--ease),
+               border-color .25s var(--ease),box-shadow .25s var(--ease);
+  }
+  .btn-primary{
+    background:var(--accent);color:#06131C;
+    box-shadow:0 8px 26px rgba(78,168,222,.24);
+  }
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(78,168,222,.34)}
+  .btn-ghost{border-color:var(--line);color:var(--text);background:rgba(20,25,34,.5)}
+  .btn-ghost:hover{transform:translateY(-2px);border-color:#33405A;background:rgba(28,35,47,.8)}
+
+  .scroll-hint{
+    position:absolute;left:50%;bottom:38px;transform:translateX(-50%);
+    font-size:12px;letter-spacing:.24em;color:#5D677B;
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+  }
+  .scroll-hint::after{
+    content:"";width:1px;height:34px;
+    background:linear-gradient(180deg,var(--line),transparent);
+  }
+
+  /* ---------- 通用区块 ---------- */
+  .section{padding:104px 0}
+  .section + .section{border-top:1px solid var(--line-soft)}
+
+  .sec-head{margin-bottom:52px}
+  .sec-label{
+    font-size:12px;letter-spacing:.26em;color:var(--accent);
+    text-transform:uppercase;margin-bottom:14px;display:block;
+  }
+  .sec-title{margin:0;font-size:clamp(26px,3.6vw,34px);font-weight:700;letter-spacing:.02em}
+  .sec-sub{margin:14px 0 0;color:var(--muted);font-size:15px;max-width:36em}
+
+  /* ---------- 关于 ---------- */
+  .about-grid{display:grid;grid-template-columns:1.35fr .85fr;gap:64px;align-items:start}
+  .about-text p{margin:0 0 18px;color:#C3CBD9;font-size:16px}
+  .about-text p:last-child{margin-bottom:0}
+  .about-text strong{color:#fff;font-weight:600}
+
+  .stats{display:flex;flex-direction:column;gap:14px}
+  .stat{
+    padding:22px 24px;border-radius:var(--radius);
+    background:linear-gradient(160deg,var(--card),#101620);
+    border:1px solid var(--line);
+    transition:border-color .3s var(--ease),transform .3s var(--ease);
+  }
+  .stat:hover{border-color:#31405A;transform:translateY(-2px)}
+  .stat .num{
+    font-size:26px;font-weight:700;line-height:1.2;
+    color:var(--accent);letter-spacing:.01em;display:block;
+  }
+  .stat .lbl{font-size:13px;color:var(--muted);letter-spacing:.06em}
+
+  /* ---------- 卡片区 ---------- */
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .card{
+    position:relative;padding:30px 26px 28px;border-radius:var(--radius);
+    background:linear-gradient(165deg,var(--card),#0F141C);
+    border:1px solid var(--line);overflow:hidden;
+    transition:transform .32s var(--ease),border-color .32s var(--ease);
+  }
+  .card::after{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(420px circle at var(--x,50%) var(--y,0%),rgba(78,168,222,.10),transparent 60%);
+    opacity:0;transition:opacity .32s var(--ease);pointer-events:none;
+  }
+  .card:hover{transform:translateY(-4px);border-color:#31405A}
+  .card:hover::after{opacity:1}
+  .card .ico{font-size:24px;line-height:1;margin-bottom:18px;display:block;filter:saturate(.85)}
+  .card h3{margin:0 0 8px;font-size:17px;font-weight:600;letter-spacing:.02em}
+  .card p{margin:0;font-size:14px;color:var(--muted);line-height:1.8}
+
+  /* ---------- 联系 ---------- */
+  .contact{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .contact-item{
+    display:flex;align-items:center;gap:16px;
+    padding:22px 24px;border-radius:var(--radius);
+    background:var(--card);border:1px solid var(--line);
+    transition:border-color .3s var(--ease),transform .3s var(--ease),background .3s var(--ease);
+  }
+  .contact-item:hover{border-color:var(--accent);transform:translateY(-3px);background:#171E29}
+  .contact-item .k{
+    width:40px;height:40px;flex:0 0 40px;border-radius:10px;
+    display:grid;place-items:center;font-size:18px;
+    background:var(--accent-dim);border:1px solid rgba(78,168,222,.22);
+  }
+  .contact-item .v{display:flex;flex-direction:column;min-width:0}
+  .contact-item .t{font-size:12px;letter-spacing:.14em;color:var(--muted)}
+  .contact-item .d{font-size:15px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .contact-item.placeholder .d{color:#5D677B}
+  .contact-item[href="https://gjmdzt.com/"] .d{color:var(--accent);letter-spacing:.02em}
+
+  .contact-note{margin-top:26px;font-size:13px;color:#5D677B}
+
+  /* ---------- 页脚 ---------- */
+  footer{border-top:1px solid var(--line-soft);padding:34px 0 44px}
+  .foot{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    font-size:13px;color:#5D677B;flex-wrap:wrap;
+  }
+  .foot .heart{color:var(--accent)}
+
+  /* ---------- 入场动画 ---------- */
+  @keyframes fadeUp{
+    from{opacity:0;transform:translateY(22px)}
+    to{opacity:1;transform:none}
+  }
+  .hero .eyebrow{animation:fadeUp .7s var(--ease) both}
+  .hero h1.name{animation:fadeUp .8s .08s var(--ease) both}
+  .hero .tagline{animation:fadeUp .8s .18s var(--ease) both}
+  .hero .hero-actions{animation:fadeUp .8s .28s var(--ease) both}
+
+  @supports (animation-timeline: view()){
+    @keyframes reveal{
+      from{opacity:0;transform:translateY(28px)}
+      to{opacity:1;transform:none}
+    }
+    .reveal{animation:reveal linear both;animation-timeline:view();animation-range:entry 8% cover 26%}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:900px){
+    .hero-grid{grid-template-columns:1fr;gap:44px}
+    .gallery{width:min(300px,72vw);margin:0 auto;order:-1}
+    .about-grid{grid-template-columns:1fr;gap:40px}
+    .cards{grid-template-columns:repeat(2,1fr)}
+    .contact{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    .nav-links{gap:18px;font-size:13px}
+    .hero{min-height:88vh;padding:104px 0 80px}
+    .section{padding:72px 0}
+    .sec-head{margin-bottom:36px}
+    .cards{grid-template-columns:1fr;gap:14px}
+    .stat{padding:18px 20px}
+    .scroll-hint{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top"><span class="dot"></span>耿嘉曼<span class="brand-url">gjmdzt</span></a>
+    <nav class="nav-links">
+      <a href="#about">关于</a>
+      <a href="#doing">日常</a>
+      <a href="#contact">联系</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ① 首屏 -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <span class="eyebrow">HELLO, 我是耿嘉曼</span>
+          <h1 class="name">耿嘉曼</h1>
+          <p class="tagline">
+            <span class="pig">🐷</span>一个喜欢睡觉、吃饭、打三角洲的小猪头。
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#contact">联系我</a>
+            <a class="btn btn-ghost" href="#doing">看看我的日常 →</a>
+          </div>
+        </div>
+
+        <figure class="gallery" style="margin:0">
+          <div class="gallery-track">
+            <!-- 第一组：两张原图 -->
+            <div class="slide">
+              <picture>
+                <source srcset="photo1.webp" type="image/webp">
+                <img src="photo1.jpg" alt="耿嘉曼的照片 1" width="720" height="960"
+                     loading="eager" decoding="async" fetchpriority="high">
+              </picture>
+            </div>
+            <div class="slide">
+              <picture>
+                <source srcset="photo2.webp" type="image/webp">
+                <img src="photo2.jpg" alt="耿嘉曼的照片 2" width="720" height="960"
+                     loading="eager" decoding="async">
+              </picture>
+            </div>
+            <!-- 第二组：完全相同的副本，用于无缝循环，不要删 -->
+            <div class="slide">
+              <picture>
+                <source srcset="photo1.webp" type="image/webp">
+                <img src="photo1.jpg" alt="" aria-hidden="true" width="720" height="960"
+                     loading="eager" decoding="async">
+              </picture>
+            </div>
+            <div class="slide">
+              <picture>
+                <source srcset="photo2.webp" type="image/webp">
+                <img src="photo2.jpg" alt="" aria-hidden="true" width="720" height="960"
+                     loading="eager" decoding="async">
+              </picture>
+            </div>
+          </div>
+          <figcaption class="badge"><span class="live"></span>耿嘉曼 · 在读研究生</figcaption>
+        </figure>
+      </div>
+    </div>
+    <div class="scroll-hint">SCROLL</div>
+  </section>
+
+  <!-- ② 关于我 -->
+  <section class="section" id="about">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="sec-label">About</span>
+        <h2 class="sec-title">关于我</h2>
+        <p class="sec-sub">简单点说：能睡、能吃、能玩，偶尔还要赶实验。</p>
+      </div>
+
+      <div class="about-grid">
+        <div class="about-text reveal">
+          <p>你好，我是<strong>耿嘉曼</strong>，在读研究生。生活半径很小，基本就是实验室、饭桌和床这三点之间的循环。</p>
+          <p>最大的爱好是<strong>睡觉</strong>——只要给我一个枕头，我能在任何时间任何地点入睡。第二爱好是<strong>吃饭</strong>，对好吃的没有抵抗力，一碗热汤就能治愈一整天。</p>
+          <p>剩下的时间，基本都交给了<strong>《三角洲行动》</strong>。喜欢那种落地搜刮、听脚步、和队友配合的紧张感，也喜欢打完一局瘫在椅子上的松弛。</p>
+          <p>信条很简单：<strong>实验顺利、吃好、赢一局。</strong><br>（做不到最后一件事也没关系。）</p>
+        </div>
+
+        <div class="stats reveal">
+          <div class="stat">
+            <span class="num">8h+</span>
+            <span class="lbl">每天睡眠时长</span>
+          </div>
+          <div class="stat">
+            <span class="num">∞</span>
+            <span class="lbl">对吃饭的热情</span>
+          </div>
+          <div class="stat">
+            <span class="num">研究生</span>
+            <span class="lbl">在日常和实验之间反复横跳</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 我在做什么 -->
+  <section class="section" id="doing">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="sec-label">Daily</span>
+        <h2 class="sec-title">我在做什么</h2>
+        <p class="sec-sub">一天的六个关键词。</p>
+      </div>
+
+      <div class="cards reveal">
+        <div class="card">
+          <span class="ico">😴</span>
+          <h3>睡觉</h3>
+          <p>人生第一爱好。闹钟设三个，一个都不起作用。</p>
+        </div>
+        <div class="card">
+          <span class="ico">🍚</span>
+          <h3>吃饭</h3>
+          <p>看到好吃的眼睛会发光。深夜的泡面也算一顿正餐。</p>
+        </div>
+        <div class="card">
+          <span class="ico">🎯</span>
+          <h3>打三角洲</h3>
+          <p>搜刮、架点、听脚步。最喜欢打完一局的那种松弛感。</p>
+        </div>
+        <div class="card">
+          <span class="ico">🧪</span>
+          <h3>做实验</h3>
+          <p>研究生的日常。跑数据、等结果、重跑一遍，然后在深夜看到曲线终于对上了。</p>
+        </div>
+        <div class="card">
+          <span class="ico">🎧</span>
+          <h3>听歌</h3>
+          <p>打游戏的时候必须有 BGM，不然总觉得少了点什么。</p>
+        </div>
+        <div class="card">
+          <span class="ico">🛋️</span>
+          <h3>发呆</h3>
+          <p>什么都不做也是一种正事。躺着刷视频，时间过得飞快。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ④ 联系 -->
+  <section class="section" id="contact">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="sec-label">Contact</span>
+        <h2 class="sec-title">联系我</h2>
+        <p class="sec-sub">想一起开黑，或者只是想打个招呼，都可以。</p>
+      </div>
+
+      <div class="contact reveal">
+        <a class="contact-item placeholder" href="#">
+          <span class="k">💬</span>
+          <span class="v"><span class="t">微信</span><span class="d">待填写</span></span>
+        </a>
+        <a class="contact-item placeholder" href="#">
+          <span class="k">📮</span>
+          <span class="v"><span class="t">邮箱</span><span class="d">待填写</span></span>
+        </a>
+        <a class="contact-item" href="https://gjmdzt.com/">
+          <span class="k">🌐</span>
+          <span class="v"><span class="t">网站</span><span class="d">gjmdzt.com</span></span>
+        </a>
+      </div>
+
+      <p class="contact-note">※ 微信、邮箱两格换成你的真实联系方式，并删掉 <code>placeholder</code> 类和「待填写」文字即可。</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>© 2026 耿嘉曼 · <a href="https://gjmdzt.com/">gjmdzt.com</a></span>
+    <span>睡觉 · 吃饭 · 打三角洲 <span class="heart">♥</span></span>
+  </div>
+</footer>
+
+</body>
+</html>
