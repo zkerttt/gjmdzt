@@ -27,13 +27,13 @@
 <meta property="og:title" content="耿嘉曼 · gjmdzt">
 <meta property="og:description" content="一个喜欢睡觉、吃饭、打三角洲的小猪头。在读研究生。">
 <meta property="og:url" content="https://zkerttt.github.io/gjmdzt/">
-<meta property="og:image" content="https://zkerttt.github.io/gjmdzt/photo1.jpg">
+<meta property="og:image" content="https://zkerttt.github.io/gjmdzt/g01.jpg">
 <meta property="og:image:width" content="720">
 <meta property="og:image:height" content="960">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="耿嘉曼 · gjmdzt">
 <meta name="twitter:description" content="一个喜欢睡觉、吃饭、打三角洲的小猪头。">
-<meta name="twitter:image" content="https://zkerttt.github.io/gjmdzt/photo1.jpg">
+<meta name="twitter:image" content="https://zkerttt.github.io/gjmdzt/g01.jpg">
 
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐷</text></svg>">
 <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐷</text></svg>">
@@ -539,39 +539,8 @@
           </div>
         </div>
 
-        <figure class="gallery" style="margin:0">
-          <div class="gallery-track">
-            <!-- 第一组：两张原图 -->
-            <div class="slide">
-              <picture>
-                <source srcset="photo1.webp" type="image/webp">
-                <img src="photo1.jpg" alt="耿嘉曼的照片 1" width="720" height="960"
-                     loading="eager" decoding="async" fetchpriority="high">
-              </picture>
-            </div>
-            <div class="slide">
-              <picture>
-                <source srcset="photo2.webp" type="image/webp">
-                <img src="photo2.jpg" alt="耿嘉曼的照片 2" width="720" height="960"
-                     loading="eager" decoding="async">
-              </picture>
-            </div>
-            <!-- 第二组：完全相同的副本，用于无缝循环，不要删 -->
-            <div class="slide">
-              <picture>
-                <source srcset="photo1.webp" type="image/webp">
-                <img src="photo1.jpg" alt="" aria-hidden="true" width="720" height="960"
-                     loading="eager" decoding="async">
-              </picture>
-            </div>
-            <div class="slide">
-              <picture>
-                <source srcset="photo2.webp" type="image/webp">
-                <img src="photo2.jpg" alt="" aria-hidden="true" width="720" height="960"
-                     loading="eager" decoding="async">
-              </picture>
-            </div>
-          </div>
+        <figure class="gallery" style="margin:0" id="heroGallery">
+          <div class="gallery-track" id="galleryTrack"></div>
           <figcaption class="badge"><span class="live"></span>耿嘉曼 · 在读研究生</figcaption>
         </figure>
       </div>
@@ -928,6 +897,42 @@
     ITEMS.forEach(function(it, i){
       galEntry.appendChild(makeCard(it, i));
     });
+  }
+
+  /* ============ 首屏滚动画廊（只显示图片，动态生成） ============ */
+  var galleryTrack = document.getElementById('galleryTrack');
+  var heroImages = ITEMS.filter(function(it){ return it.type === 'image'; });
+  function makeHeroSlide(it, i){
+    var s = document.createElement('div');
+    s.className = 'slide';
+    var pic = document.createElement('picture');
+    if (it.webp) {
+      var src = document.createElement('source');
+      src.srcset = it.webp; src.type = 'image/webp';
+      pic.appendChild(src);
+    }
+    var im = document.createElement('img');
+    im.src = it.jpg || it.webp || it.src;
+    im.alt = it.caption || '';
+    im.loading = 'lazy'; im.decoding = 'async';
+    im.style.width = '100%'; im.style.height = '100%';
+    im.style.objectFit = 'cover'; im.style.display = 'block';
+    im.style.background = 'linear-gradient(160deg,#1A2231,#0F1621)';
+    pic.appendChild(im);
+    s.appendChild(pic);
+    return s;
+  }
+  if (galleryTrack && heroImages.length > 0) {
+    galleryTrack.innerHTML = '';
+    // 原始 + 副本，构成无缝循环
+    heroImages.forEach(function(it, i){
+      galleryTrack.appendChild(makeHeroSlide(it, i));
+    });
+    heroImages.forEach(function(it, i){
+      galleryTrack.appendChild(makeHeroSlide(it, i));
+    });
+    // 轨道高度 = 单张高度 × 2（原始+副本），配合 CSS -50% 循环
+    galleryTrack.style.flexDirection = 'column';
   }
 
   /* ============ 5. 滚动进场动画 ============ */
