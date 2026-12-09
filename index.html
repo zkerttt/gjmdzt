@@ -735,6 +735,23 @@
   @media (prefers-reduced-motion:reduce){
     .upload-panel{animation:none}
   }
+
+  /* ---------- 拖放上传区 ---------- */
+  .drop-zone{
+    position:relative;z-index:1;
+    border:2px dashed #33263F;border-radius:16px;
+    background:linear-gradient(160deg,#241A30,#160F1E);
+    margin:28px 0;overflow:hidden;
+  }
+  .drop-zone-inner{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:48px 24px;text-align:center;color:#C9BDCE;
+  }
+  .drop-emoji{font-size:34px;margin-bottom:12px;display:block}
+  .drop-text{font-size:16px;font-weight:600;color:#F4EBF4;margin-bottom:6px}
+  .drop-hint{font-size:12px;color:#A99CAE}
+  .drop-zone.drag-over{border-color:#C9BDCE;background:linear-gradient(160deg,#33263F,#241A30)}
+  .drop-zone.drag-over .drop-text{color:#C9BDCE}
   .btn-ghost{border-color:var(--line);color:var(--text);background:rgba(26,19,36,.5)}
   .btn-ghost:hover{transform:translateY(-2px);border-color:#5A4070;background:rgba(38,28,52,.8)}
 
@@ -1113,6 +1130,16 @@
       <div class="gal-upload reveal" style="margin-bottom:28px;display:flex;justify-content:flex-end;gap:10px;align-items:center;">
         <button type="button" class="btn btn-upload" id="btnUpload" aria-label="添加照片或视频到图库">＋ 添加照片 / 视频</button>
         <span id="uploadHint" style="font-size:12px;color:#A99CAE;white-space:nowrap;"></span>
+      </div>
+
+      <!-- 拖放上传区：把照片/视频拖进来直接上传 -->
+      <div class="drop-zone reveal" id="dropZone">
+        <div class="drop-zone-inner">
+          <span class="drop-emoji">📥</span>
+          <div class="drop-text"><strong>把照片或视频拖到这里</strong>，直接上传到图库</div>
+          <div class="drop-hint">首次使用请先点上面的按钮填写腾讯云密钥</div>
+        </div>
+        <input type="file" id="dropFileInput" accept="image/*,video/*" style="display:none" multiple>
       </div>
 
       <div class="gal-entry reveal" id="galEntry">
@@ -1998,17 +2025,20 @@
     }
 
     /* ---------- 执行上传 ---------- */
-    btnStart.addEventListener('click', function(){
-      var f = inputFile.files[0];
-      if(!f) return;
+    function doUpload(f, onSuccess, onError){
       var cfg = loadCOS();
       if(!cfg.secretId || !cfg.secretKey || !cfg.bucket || !cfg.region){
-        showMsg('请先填写完整的腾讯云密钥和存储桶信息。', 'err');
-        btnStart.disabled = false;
+        if(onError) onError('请先填写完整的腾讯云密钥和存储桶信息。');
         return;
       }
-      btnStart.disabled = true;
-      showMsg('正在上传，请稍候…', '');
+      if(f.size > MAX_SIZE){
+        if(onError) onError('文件太大，请控制在 100MB 以内。');
+        return;
+      }
+      if(!(/^(image\/|video\/)/.test(f.type || ''))){
+        if(onError) onError('只能上传图片或视频。');
+        return;
+      }
 
       var ext = f.name.replace(/.*\./, '');
       var key = 'uploads/' + Date.now() + '-' + Math.floor(Math.random()*10000) + '.' + ext;
@@ -2068,11 +2098,23 @@
           galleryTrack.style.animationDuration = Math.round(heroImages.length * 2.6) + 's';
         }
 
+        if(onSuccess) onSuccess();
+      }).catch(function(err){
+        if(onError) onError('上传失败：' + (err && err.message ? err.message : String(err)));
+      });
+    }
+
+    btnStart.addEventListener('click', function(){
+      var f = inputFile.files[0];
+      if(!f) return;
+      btnStart.disabled = true;
+      showMsg('正在上传，请稍候…', '');
+      doUpload(f, function(){
         closeModal();
         showMsg('上传成功！已加入图库。', 'ok');
         setTimeout(function(){ showMsg(''); }, 2000);
-      }).catch(function(err){
-        showMsg('上传失败：' + (err && err.message ? err.message : String(err)), 'err');
+      }, function(err){
+        showMsg(err, 'err');
         btnStart.disabled = false;
       });
     }, {passive:true});
@@ -2081,6 +2123,62 @@
     document.addEventListener('keydown', function(e){
       if(e.key === 'Escape' && modal.classList.contains('open')) closeModal();
     }, {passive:true});
+
+    /* ---------- 拖放上传区 ---------- */
+    var dropZone = document.getElementById('dropZone');
+    var dropInput = document.getElementById('dropFileInput');
+    if(dropZone && dropInput){
+      // 阻止浏览器默认的拖放打开行为
+      ['dragenter','dragover','dragleave','drop'].forEach(function(evt){
+        dropZone.addEventListener(evt, function(e){
+          e.preventDefault();
+          e.stopPropagation();
+        }, {passive:false});
+        document.addEventListener(evt, function(e){
+          e.preventDefault();
+          e.stopPropagation();
+        }, {passive:false});
+      });
+
+      // 视觉反馈
+      dropZone.addEventListener('dragenter', function(){ dropZone.classList.add('drag-over'); }, {passive:true});
+      dropZone.addEventListener('dragover', function(){ dropZone.classList.add('drag-over'); }, {passive:true});
+      dropZone.addEventListener('dragleave', function(){ dropZone.classList.remove('drag-over'); }, {passive:true});
+      dropZone.addEventListener('drop', function(e){
+        dropZone.classList.remove('drag-over');
+        var files = e.dataTransfer.files;
+        var imgOrVideo = Array.prototype.filter.call(files, function(f){
+          return /^(image\/|video\/)/.test(f.type || '');
+        });
+        if(imgOrVideo.length){
+          doUpload(imgOrVideo[0], function(){
+            showMsg('拖放上传成功！已加入图库。', 'ok');
+            setTimeout(function(){ showMsg(''); }, 2000);
+          }, function(err){
+            showMsg(err, 'err');
+          });
+        } else {
+          showMsg('只能上传图片或视频。', 'err');
+        }
+      }, {passive:false});
+
+      // 点击拖放区域也可选文件
+      dropZone.addEventListener('click', function(){
+        dropInput.value = '';
+        dropInput.click();
+      }, {passive:true});
+      dropInput.addEventListener('change', function(){
+        var f = dropInput.files[0];
+        if(f){
+          doUpload(f, function(){
+            showMsg('拖放上传成功！已加入图库。', 'ok');
+            setTimeout(function(){ showMsg(''); }, 2000);
+          }, function(err){
+            showMsg(err, 'err');
+          });
+        }
+      }, {passive:true});
+    }
   })();
 })();
 </script>
