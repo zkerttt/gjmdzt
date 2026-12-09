@@ -308,13 +308,6 @@
     .aurora i:nth-child(3){display:none}
   }
 
-  /* ================= 标题渐变：粉 → 紫（静态，不重绘） ================= */
-  h1.name{
-    background:linear-gradient(100deg,#FFFFFF 0%,#F8C9DD 30%,#D9A8E8 62%,#BFA2F5 100%);
-    -webkit-background-clip:text;background-clip:text;
-    -webkit-text-fill-color:transparent;
-  }
-
   /* ================= 滚动进度条（顶部渐变细线） ================= */
   .scroll-progress{
     position:fixed;top:0;left:0;z-index:60;
@@ -618,16 +611,13 @@
     margin:0;
     font-size:clamp(46px,9vw,84px);
     line-height:1.08;font-weight:700;letter-spacing:.04em;
-    background:linear-gradient(180deg,#FFFFFF 0%,#D9C6DE 100%);
-    -webkit-background-clip:text;background-clip:text;
-    -webkit-text-fill-color:transparent;
   }
+  /* 每个字用「同一色带在该位置的纯色」着色（JS 计算），
+     不使用 background-clip:text —— 拆成多个 inline-block 后它只会画出第一个字。 */
+  h1.name .ch{color:#fff}
   /* 逐字入场：只有 JS 成功拆字后才隐藏，无脚本时姓名始终可见 */
   h1.name.split .ch{
     display:inline-block;
-    background:linear-gradient(180deg,#FFFFFF 0%,#D9C6DE 100%);
-    -webkit-background-clip:text;background-clip:text;
-    -webkit-text-fill-color:transparent;
     opacity:0;transform:translateY(22px) rotate(4deg);
     animation:chIn .72s var(--ease) forwards;
   }
@@ -859,7 +849,8 @@
     to{opacity:1;transform:none}
   }
   .hero .eyebrow{animation:fadeUp .7s var(--ease) both}
-  .hero h1.name{animation:fadeUp .8s .08s var(--ease) both}
+  /* 姓名交给逐字动画；这里再加一层整体上浮会让位置看起来跑偏 */
+  .hero h1.name:not(.split){animation:fadeUp .8s .08s var(--ease) both}
   .hero .tagline{animation:fadeUp .8s .18s var(--ease) both}
   .hero .hero-actions{animation:fadeUp .8s .28s var(--ease) both}
 
@@ -1448,14 +1439,41 @@
     if (!h) return;
     var txt = h.textContent.trim();
     if (!txt) return;
+
+    // 原始色带：白 → 粉 → 紫 → 淡紫（与之前 100deg 渐变一致）
+    var STOPS = [
+      [0.00, 255, 255, 255],
+      [0.30, 248, 201, 221],
+      [0.62, 217, 168, 232],
+      [1.00, 191, 162, 245]
+    ];
+    // 在 t(0~1) 处取色带颜色
+    function pick(t){
+      t = Math.max(0, Math.min(1, t));
+      for (var k = 0; k < STOPS.length - 1; k++) {
+        var a = STOPS[k], b = STOPS[k + 1];
+        if (t >= a[0] && t <= b[0]) {
+          var f = (t - a[0]) / (b[0] - a[0] || 1);
+          return 'rgb(' + Math.round(a[1] + (b[1]-a[1])*f) + ',' +
+                          Math.round(a[2] + (b[2]-a[2])*f) + ',' +
+                          Math.round(a[3] + (b[3]-a[3])*f) + ')';
+        }
+      }
+      var last = STOPS[STOPS.length - 1];
+      return 'rgb(' + last[1] + ',' + last[2] + ',' + last[3] + ')';
+    }
+
+    var n = txt.length;
     var frag = document.createDocumentFragment();
-    for (var i = 0; i < txt.length; i++) {
+    for (var i = 0; i < n; i++) {
       // 中文按字拆，空格保留原样
       if (txt[i] === ' ') { frag.appendChild(document.createTextNode(' ')); continue; }
       var s = document.createElement('span');
       s.className = 'ch';
       s.textContent = txt[i];
       s.setAttribute('aria-hidden', 'true');
+      // 取该字在整行中的位置（含一点点前移，让首字偏白）
+      s.style.color = pick(n === 1 ? 0.5 : i / (n - 1) * 0.98 + 0.01);
       frag.appendChild(s);
     }
     h.textContent = '';
