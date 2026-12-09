@@ -38,7 +38,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐷</text></svg>">
 <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐷</text></svg>">
 <!-- 首屏背景图优先加载，其余图片延后 -->
-<link rel="preload" as="image" href="g01.webp" type="image/webp" fetchpriority="high">
+<link rel="preload" as="image" href="g01m.webp" type="image/webp" fetchpriority="high">
 <style>
   :root{
     --bg:#0B0E14;
@@ -66,6 +66,8 @@
     line-height:1.75;
     -webkit-font-smoothing:antialiased;
     overflow-x:hidden;
+    /* 手机上点链接不再闪一块蓝灰 */
+    -webkit-tap-highlight-color:transparent;
   }
   a{color:inherit;text-decoration:none}
   ::selection{background:var(--accent-dim);color:#fff}
@@ -93,9 +95,11 @@
   /* ---------- 导航 ---------- */
   .nav{
     position:fixed;top:0;left:0;right:0;z-index:50;
-    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-    background:rgba(11,14,20,.72);
+    /* 不用 backdrop-filter：整个滚动过程都在重算模糊，非常吃 GPU */
+    background:rgba(11,14,20,.94);
     border-bottom:1px solid var(--line-soft);
+    /* 独立合成层，滚动时不重绘 */
+    transform:translateZ(0);
   }
   .nav-inner{display:flex;align-items:center;justify-content:space-between;height:62px}
   .brand{
@@ -246,9 +250,9 @@
     display:inline-flex;align-items:center;gap:7px;
     padding:7px 13px;border-radius:999px;
     font-size:12px;letter-spacing:.06em;color:#DCE4F0;
-    background:rgba(12,17,24,.62);
+    /* 实色底：它压在不停滚动的照片上，模糊会每帧重算 */
+    background:rgba(12,17,24,.86);
     border:1px solid rgba(255,255,255,.10);
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   }
   .gallery .badge .live{
     width:6px;height:6px;border-radius:50%;background:var(--accent);
@@ -311,8 +315,8 @@
   .lb{
     position:fixed;inset:0;z-index:200;
     display:none;place-items:center;
-    background:rgba(6,9,14,.90);
-    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    /* 不用模糊：打开瞬间要对整页做一次高斯模糊，低端机明显卡顿 */
+    background:rgba(6,9,14,.96);
     padding:56px 20px;
   }
   .lb.open{display:grid}
@@ -327,21 +331,16 @@
     box-shadow:0 30px 80px -20px rgba(0,0,0,.9);
     background:#0F1621;
   }
-  /* 灯箱里图片加载前的浅色占位，避免一片死黑 */
-  .lb-media img{min-width:120px;min-height:120px}  .lb-cap{
-    margin-top:16px;text-align:center;
-    font-size:13px;color:var(--muted);letter-spacing:.05em;
-  }
+  .lb-media img{min-width:120px;min-height:120px}
 
   .lb-btn{
     position:absolute;z-index:3;
     display:grid;place-items:center;
     width:46px;height:46px;border-radius:50%;
-    background:rgba(20,25,34,.72);
+    background:rgba(20,25,34,.92);
     border:1px solid rgba(255,255,255,.10);
     color:#DCE4F0;font-size:18px;cursor:pointer;
     transition:background .25s var(--ease),transform .25s var(--ease),border-color .25s var(--ease);
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   }
   .lb-btn:hover{background:rgba(78,168,222,.22);border-color:rgba(78,168,222,.45);transform:scale(1.06)}
   .lb-prev{left:18px;top:50%;translate:0 -50%}
@@ -482,7 +481,7 @@
   .contact-item.placeholder .d{color:#5D677B}
   .contact-item[href^="https://"] .d{color:var(--accent);letter-spacing:.02em}
 
-  .contact-note{margin-top:26px;font-size:13px;color:#5D677B}
+  .contact-note{margin-top:26px;font-size:13px;color:#7E8899}
 
   /* ---------- 页脚 ---------- */
   footer{border-top:1px solid var(--line-soft);padding:34px 0 44px}
@@ -529,13 +528,26 @@
     .contact{grid-template-columns:1fr}
   }
   @media (max-width:640px){
-    .nav-links{gap:18px;font-size:13px}
-    .hero{min-height:88vh;padding:104px 0 80px}
+    .nav-inner{height:56px}
+    .nav-links{gap:14px;font-size:13px}
+    .brand{font-size:14px;gap:6px}
+    .brand-url{display:none}          /* 手机上省地方，logo 只留名字 */
+    /* 扩到 44px 可点区域，手指好按 */
+    .nav-links a,
+    .brand{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+    .nav-links a{padding:0 8px;margin:0 -8px}
+    .brand{padding:0 6px;margin:0 -6px}
+    .hero{min-height:auto;padding:96px 0 72px}
     .section{padding:72px 0}
     .sec-head{margin-bottom:36px}
     .cards{grid-template-columns:1fr;gap:14px}
     .stat{padding:18px 20px}
     .scroll-hint{display:none}
+    .wrap{padding:0 18px}
+  }
+  @media (max-width:400px){
+    .nav-links{gap:10px;font-size:12px}
+    .brand{font-size:13px}
   }
 </style>
 </head>
@@ -545,7 +557,7 @@
 
 <!-- 全站照片背景（自动轮播） -->
 <div class="bg-stage" id="bgStage" aria-hidden="true">
-  <div class="bg-layer on" style="opacity:.55"></div>
+  <div class="bg-layer"></div>
   <div class="bg-layer"></div>
   <div class="bg-layer"></div>
   <div class="bg-layer"></div>
@@ -753,19 +765,24 @@
     if (cache[i]) { cb(cache[i]); return; }
     var item = BG[i];
     if (!item) { cb(null); return; }
+    // 背景是铺满全屏的，用 720px 中图就够，省一半流量
+    var first = item.mid || item.webp || item.jpg;
+    var fallback = item.jpg || item.webp;
     var img = new Image();
     img.onload = function(){ cache[i] = img.src; cb(img.src); };
     img.onerror = function(){
-      if (item.jpg && img.src.indexOf(item.jpg) === -1) { img.src = item.jpg; }
+      if (fallback && img.src.indexOf(fallback) === -1) { img.src = fallback; }
       else { cb(null); }
     };
-    img.src = item.webp || item.jpg;
+    img.src = first;
   }
 
   function showLayer(i, url){
     var el = layers[i];
     if (!el || !url) return;
     el.style.backgroundImage = 'url("' + url + '")';
+    // 强制一次回流，让后面 add('on') 的 opacity 过渡真正生效
+    void el.offsetWidth;
     el.classList.add('on');
   }
 
@@ -781,17 +798,28 @@
     switching = true;
     var oldIdx = cur;
     var next = (cur + 1) % layers.length;
+    var done = false, guard = null;
+
+    // 无论 transitionend 有没有来，都保证流程走下去（兜底）
+    function finish(url){
+      if (done) return;
+      done = true;
+      if (guard) { clearTimeout(guard); guard = null; }
+      showLayer(next, url);
+      cur = next;
+      switching = false;
+    }
 
     loadPic(next, function(url){
       if (!url) { switching = false; return; }
 
-      // 监听旧图淡出完成，再淡入新图（绝对不重叠）
-      layers[oldIdx].addEventListener('transitionend', function onceHandler(){
-        layers[oldIdx].removeEventListener('transitionend', onceHandler);
-        showLayer(next, url);
-        cur = next;
-        switching = false;
+      // 先监听旧图淡出完成，再淡入新图（绝对不重叠）
+      layers[oldIdx].addEventListener('transitionend', function(ev){
+        if (ev.propertyName === 'opacity') finish(url);
       }, { once: true });
+
+      // 700ms 兜底：过渡被系统省电模式吞掉时也能继续
+      guard = setTimeout(function(){ finish(url); }, 700);
 
       layers[oldIdx].classList.remove('on');
     });
