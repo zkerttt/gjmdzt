@@ -1054,6 +1054,17 @@
   } else {
     reveals.forEach(function(el){ el.classList.add('in'); });
   }
+
+  /* ============ 6. 卡片光晕跟随鼠标（CSS 用 --x/--y） ============ */
+  if (!reduce && window.matchMedia('(hover:hover)').matches) {
+    document.querySelectorAll('.card').forEach(function(card){
+      card.addEventListener('pointermove', function(e){
+        var r = card.getBoundingClientRect();
+        card.style.setProperty('--x', Math.round(e.clientX - r.left) + 'px');
+        card.style.setProperty('--y', Math.round(e.clientY - r.top) + 'px');
+      }, { passive: true });
+    });
+  }
 })();
 </script>
 
