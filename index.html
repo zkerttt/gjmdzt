@@ -742,14 +742,16 @@
 
     loadPic(next, function(url){
       if (!url) { switching = false; return; }
-      // 1) 先把旧图淡出
-      layers[oldIdx].classList.remove('on');
-      // 2) 等淡出动画结束，再让新图淡入
-      setTimeout(function(){
+
+      // 监听旧图淡出完成，再淡入新图（绝对不重叠）
+      layers[oldIdx].addEventListener('transitionend', function onceHandler(){
+        layers[oldIdx].removeEventListener('transitionend', onceHandler);
         showLayer(next, url);
         cur = next;
         switching = false;
-      }, reduce ? 0 : 600);
+      }, { once: true });
+
+      layers[oldIdx].classList.remove('on');
     });
   }
   if (!reduce && BG.length > 1) bgTimer = setInterval(rotateBg, 8000);
