@@ -149,8 +149,7 @@
 
   /* ---------- 全站照片背景轮播 ---------- */
   .bg-stage{
-    position:fixed;inset:0;z-index:0;
-    overflow:hidden;pointer-events:none;
+    position:fixed;inset:0;z-index:0;    overflow:hidden;pointer-events:none;
     background:#0F0B15;   /* 实底色：层切换时不会透出后面的内容 */
   }
   .bg-layer{
@@ -180,6 +179,42 @@
   }
   /* 正文内容浮在背景层之上 */
   main,footer{position:relative;z-index:3}
+
+  /* ================= 跟随光标的光斑 ================= */
+  /* 只改 transform，独立合成层；桌面端才启用，手机上不渲染 */
+  .cursor-glow{
+    position:fixed;left:0;top:0;z-index:2;pointer-events:none;
+    width:460px;height:460px;margin:-230px 0 0 -230px;
+    border-radius:50%;
+    /* 不加 mix-blend-mode：那会让整页反复重新合成，明显掉帧 */
+    background:radial-gradient(circle,rgba(243,166,196,.15) 0%,rgba(191,162,245,.09) 38%,transparent 68%);
+    opacity:0;
+    transition:opacity .6s var(--ease);
+    will-change:transform;
+    transform:translate3d(-50%,-50%,0);
+  }
+  .cursor-glow.on{opacity:1}
+  /* 细环：贴着光标的小圈，悬停可点元素时变大变色 */
+  .cursor-ring{
+    position:fixed;left:0;top:0;z-index:70;pointer-events:none;
+    width:26px;height:26px;margin:-13px 0 0 -13px;
+    border-radius:50%;
+    border:1.5px solid rgba(243,166,196,.55);
+    opacity:0;
+    transition:opacity .3s var(--ease),width .3s var(--ease),height .3s var(--ease),
+               margin .3s var(--ease),border-color .3s var(--ease),background .3s var(--ease);
+    will-change:transform;
+    transform:translate3d(-50%,-50%,0);
+  }
+  .cursor-ring.on{opacity:1}
+  .cursor-ring.big{
+    width:52px;height:52px;margin:-26px 0 0 -26px;
+    border-color:rgba(243,166,196,.9);
+    background:rgba(243,166,196,.10);
+  }
+  @media (hover:none), (pointer:coarse){
+    .cursor-glow,.cursor-ring{display:none}
+  }
 
   /* ================= 装饰层：飘落花瓣 + 星点 ================= */
   /* 纯 CSS 多实例，只动 transform / opacity，不碰布局，GPU 友好 */
@@ -469,6 +504,28 @@
   .gal-entry button img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s var(--ease)}
   .gal-entry button:hover{transform:translateY(-3px);border-color:#5A4070;box-shadow:0 16px 38px -16px rgba(0,0,0,.8)}
   .gal-entry button:hover img{transform:scale(1.07)}
+  /* 窥视镜：悬停时一个小圆把照片局部再放大一档，做出"凑近看"的感觉 */
+  .gal-lens{
+    position:absolute;left:0;top:0;width:116px;height:116px;
+    border-radius:50%;pointer-events:none;
+    /* 必须压在 veil 之上，否则被半透明黑罩盖住看不见 */
+    z-index:3;
+    background-repeat:no-repeat;background-origin:border-box;
+    border:1.5px solid rgba(243,166,196,.75);
+    box-shadow:0 8px 24px -6px rgba(0,0,0,.8),0 0 0 6px rgba(243,166,196,.10);
+    opacity:0;
+    /* 位置由 JS 写 left/top（只在 pointermove 里改，配合 will-change 不会触发布局抖动） */
+    transform:translate(-50%,-50%) scale(.55);
+    transition:opacity .2s var(--ease),transform .2s var(--ease);
+    will-change:transform,opacity;
+  }
+  .gal-entry button:hover .gal-lens{
+    opacity:1;
+    transform:translate(-50%,-50%) scale(1);
+  }
+  @media (prefers-reduced-motion:reduce){
+    .gal-lens{display:none}
+  }
   .gal-entry .veil{
     position:absolute;inset:0;
     background:linear-gradient(180deg,transparent 30%,rgba(8,5,12,.90));
@@ -565,6 +622,30 @@
     -webkit-background-clip:text;background-clip:text;
     -webkit-text-fill-color:transparent;
   }
+  /* 逐字入场：只有 JS 成功拆字后才隐藏，无脚本时姓名始终可见 */
+  h1.name.split .ch{
+    display:inline-block;
+    background:linear-gradient(180deg,#FFFFFF 0%,#D9C6DE 100%);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;
+    opacity:0;transform:translateY(22px) rotate(4deg);
+    animation:chIn .72s var(--ease) forwards;
+  }
+  @keyframes chIn{to{opacity:1;transform:none}}
+  h1.name.split .ch:nth-child(1){animation-delay:.08s}
+  h1.name.split .ch:nth-child(2){animation-delay:.20s}
+  h1.name.split .ch:nth-child(3){animation-delay:.32s}
+  h1.name.split .ch:nth-child(4){animation-delay:.44s}
+  /* 悬停单字凸起 + 粉色光晕 */
+  h1.name.split .ch:hover{
+    transform:translateY(-6px) scale(1.06);
+    filter:drop-shadow(0 8px 20px rgba(243,166,196,.7));
+    transition:transform .28s var(--ease),filter .28s var(--ease);
+  }
+  @media (prefers-reduced-motion:reduce){
+    h1.name.split .ch{opacity:1;transform:none;animation:none}
+    h1.name.split .ch:hover{transform:none;filter:none}
+  }
 
   .tagline{
     margin:22px 0 0;
@@ -653,7 +734,7 @@
   @media (prefers-reduced-motion:reduce){
     .sec-head:hover .sec-title::after{transform:none}
   }
-  .sec-sub{margin:14px 0 0;color:#BFB2C4;font-size:15px;max-width:36em;text-shadow:0 1px 8px rgba(8,5,12,.85)}
+  .sec-sub{margin:14px 0 0;color:#C9BDCE;font-size:15px;max-width:36em;text-shadow:0 1px 8px rgba(8,5,12,.85)}
 
   /* ---------- 关于 ---------- */
   .about-grid{display:grid;grid-template-columns:1.35fr .85fr;gap:64px;align-items:start}
@@ -674,10 +755,11 @@
 
   .stats{display:flex;flex-direction:column;gap:14px}
   .stat{
+    position:relative;overflow:hidden;
     padding:22px 24px;border-radius:var(--radius);
     background:linear-gradient(160deg,var(--card),#150E1C);
     border:1px solid var(--line);
-    transition:border-color .3s var(--ease),transform .3s var(--ease);
+    transition:border-color .3s var(--ease),transform .3s var(--ease),box-shadow .3s var(--ease);
   }
   .stat:hover{border-color:#4C3760;transform:translateY(-2px)}
   .stat .num{
@@ -686,7 +768,18 @@
     -webkit-text-fill-color:transparent;
     letter-spacing:.01em;display:block;
   }
-  .stat .lbl{font-size:13px;color:var(--muted);letter-spacing:.06em}
+  .stat .lbl{font-size:13px;color:#B9ACBE;letter-spacing:.06em}
+  /* 统计块入场：左边渐变竖条依次点亮 */
+  .stat::before{
+    content:"";position:absolute;left:0;top:18px;bottom:18px;width:2px;border-radius:2px;
+    background:var(--grad-warm);
+    transform:scaleY(0);transform-origin:50% 0;
+    transition:transform .7s var(--ease);
+  }
+  .stats.in .stat::before{transform:scaleY(1)}
+  .stats.in .stat:nth-child(1)::before{transition-delay:.05s}
+  .stats.in .stat:nth-child(2)::before{transition-delay:.15s}
+  .stats.in .stat:nth-child(3)::before{transition-delay:.25s}
 
   /* ---------- 卡片区 ---------- */
   .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
@@ -734,10 +827,7 @@
   .contact-item .v{display:flex;flex-direction:column;min-width:0;position:relative;z-index:1}
   .contact-item .t{font-size:12px;letter-spacing:.14em;color:var(--muted)}
   .contact-item .d{font-size:15px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .contact-item.placeholder .d{color:#9A8CA0}
   .contact-item[href^="https://"] .d{color:var(--accent);letter-spacing:.02em}
-
-  .contact-note{margin-top:26px;font-size:13px;color:#9A8CA0}
 
   /* ---------- 页脚 ---------- */
   footer{border-top:1px solid var(--line-soft);padding:34px 0 44px;position:relative}
@@ -982,8 +1072,6 @@
       <div class="gal-entry reveal" id="galEntry">
         <!-- 由 gallery-data.js 自动生成照片/视频卡片 -->
       </div>
-
-      <p class="contact-note" id="galHint">※ 想加更多照片或视频，把它们放进桌面「耿嘉曼」文件夹，然后告诉我。</p>
     </div>
   </section>
 
@@ -997,21 +1085,15 @@
       </div>
 
       <div class="contact reveal">
-        <a class="contact-item placeholder" href="#">
-          <span class="k">💬</span>
-          <span class="v"><span class="t">微信</span><span class="d">待填写</span></span>
-        </a>
-        <a class="contact-item placeholder" href="#">
-          <span class="k">📮</span>
-          <span class="v"><span class="t">邮箱</span><span class="d">待填写</span></span>
-        </a>
         <a class="contact-item" href="https://zkerttt.github.io/gjmdzt/">
           <span class="k">🌐</span>
           <span class="v"><span class="t">网站</span><span class="d">gjmdzt</span></span>
         </a>
+        <a class="contact-item" href="https://zkerttt.github.io/gjmdzt/#gallery">
+          <span class="k">📷</span>
+          <span class="v"><span class="t">相册</span><span class="d">照片与视频</span></span>
+        </a>
       </div>
-
-      <p class="contact-note">※ 微信、邮箱两格换成你的真实联系方式，并删掉 <code>placeholder</code> 类和「待填写」文字即可。</p>
     </div>
   </section>
 
@@ -1137,7 +1219,6 @@
   /* ============ 2. 图库数据 ============ */
   var ITEMS = window.GALLERY_ITEMS || [];
   var galEntry = document.getElementById('galEntry');
-  var galHint = document.getElementById('galHint');
 
   // 数据缺失时给个说明，而不是留一片空白
   if (!ITEMS.length && galEntry) {
@@ -1145,7 +1226,6 @@
       'padding:28px;text-align:center;border:1px dashed #33263F;border-radius:12px">' +
       '图库正在整理中，稍后再来看看 🐷</p>';
   }
-  if (ITEMS.length && galHint) galHint.style.display = 'none';
 
   /* 生成 <picture>：按需给出 srcset，让浏览器自己挑最小可用的那张 */
   function makePicture(it, mode){
@@ -1301,6 +1381,13 @@
     veil.textContent = it.caption || (it.type === 'video' ? '视频' : '照片') + ' ' + (i + 1);
     b.appendChild(veil);
 
+    // 窥视镜：复用高清大图做背景，悬停时才显示（不会额外下载，浏览器已缓存）
+    var lens = document.createElement('span');
+    lens.className = 'gal-lens';
+    lens.setAttribute('aria-hidden', 'true');
+    lens.dataset.src = it.webp || it.jpg || it.poster || '';
+    b.appendChild(lens);
+
     return b;
   }
 
@@ -1355,6 +1442,29 @@
     reveals.forEach(function(el){ el.classList.add('in'); });
   }
 
+  /* ============ 5.1 姓名逐字浮现 ============ */
+  (function splitName(){
+    var h = document.querySelector('h1.name');
+    if (!h) return;
+    var txt = h.textContent.trim();
+    if (!txt) return;
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < txt.length; i++) {
+      // 中文按字拆，空格保留原样
+      if (txt[i] === ' ') { frag.appendChild(document.createTextNode(' ')); continue; }
+      var s = document.createElement('span');
+      s.className = 'ch';
+      s.textContent = txt[i];
+      s.setAttribute('aria-hidden', 'true');
+      frag.appendChild(s);
+    }
+    h.textContent = '';
+    h.appendChild(frag);
+    // 屏幕阅读器仍读完整姓名，视觉上再拆字
+    h.setAttribute('aria-label', txt);
+    h.classList.add('split');
+  })();
+
   /* ============ 6. 卡片光晕跟随鼠标（CSS 用 --x/--y） ============ */
   if (!reduce && window.matchMedia('(hover:hover)').matches) {
     document.querySelectorAll('.card').forEach(function(card){
@@ -1365,6 +1475,131 @@
       }, { passive: true });
     });
   }
+
+  /* ============ 6.2 图库窥视镜：跟随光标的放大圆 ============ */
+  (function lensFx(){
+    if (reduce) return;
+    if (!window.matchMedia('(hover:hover)').matches) return;
+    if (!window.matchMedia('(pointer:fine)').matches) return;
+
+    var items = document.querySelectorAll('.gal-entry button');
+    if (!items.length) return;
+
+    items.forEach(function(btn){
+      var lens = btn.querySelector('.gal-lens');
+      if (!lens) return;
+      var loaded = false;
+      var raf = null, lastX = 0, lastY = 0, lastW = 0, lastH = 0;
+
+      // 第一次悬停才把大图挂上去，省流量
+      function ensure(){
+        if (loaded) return;
+        loaded = true;
+        var src = lens.dataset.src;
+        if (src) lens.style.backgroundImage = 'url("' + src + '")';
+      }
+
+      function apply(){
+        raf = null;
+        var w = lastW || btn.offsetWidth;
+        var h = lastH || btn.offsetHeight;
+        if (!w || !h) return;
+        var px = Math.min(1, Math.max(0, lastX / w));
+        var py = Math.min(1, Math.max(0, lastY / h));
+        // 圆跟着光标
+        lens.style.left = lastX + 'px';
+        lens.style.top  = lastY + 'px';
+        // 把整张图按"卡片 × 放大倍数"铺开，再把"光标下的那一点"挪到圆心
+        var zoom = 2.4;
+        var bw = w * zoom, bh = h * zoom;
+        lens.style.backgroundSize = bw.toFixed(0) + 'px ' + bh.toFixed(0) + 'px';
+        // 图片左上角相对圆心(58,58)的偏移：圆心要显示的像素是 (px*bw, py*bh)
+        lens.style.backgroundPosition = (58 - px * bw).toFixed(1) + 'px ' + (58 - py * bh).toFixed(1) + 'px';
+      }
+
+      btn.addEventListener('pointerenter', function(e){
+        ensure();
+        var r = btn.getBoundingClientRect();
+        lastW = r.width; lastH = r.height;
+        lastX = e.clientX - r.left; lastY = e.clientY - r.top;
+        apply();
+      }, { passive: true });
+
+      btn.addEventListener('pointermove', function(e){
+        var r = btn.getBoundingClientRect();
+        lastX = e.clientX - r.left; lastY = e.clientY - r.top;
+        lastW = r.width; lastH = r.height;
+        if (!raf) raf = requestAnimationFrame(apply);
+      }, { passive: true });
+
+      btn.addEventListener('pointerleave', function(){ if (raf) { cancelAnimationFrame(raf); raf = null; } }, { passive: true });
+    });
+  })();
+
+  /* ============ 6.1 光标光斑 + 跟随小环 ============ */
+  (function cursorFx(){
+    if (reduce) return;
+    if (!window.matchMedia('(hover:hover)').matches) return;
+    if (!window.matchMedia('(pointer:fine)').matches) return;
+
+    var glow = document.createElement('div');
+    glow.className = 'cursor-glow';
+    glow.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(glow);
+
+    var ring = document.createElement('div');
+    ring.className = 'cursor-ring';
+    ring.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(ring);
+
+    // 光斑稍微"拖尾"：目标位置和当前显示位置分离，逐帧逼近
+    var tx = 0, ty = 0, gx = 0, gy = 0, rx = 0, ry = 0;
+    var raf = null, active = false, seen = false;
+
+    function tick(){
+      // 光斑用缓动追（有轻微延迟感），小环几乎实时（跟手）
+      gx += (tx - gx) * 0.16;
+      gy += (ty - gy) * 0.16;
+      rx += (tx - rx) * 0.42;
+      ry += (ty - ry) * 0.42;
+      glow.style.transform = 'translate3d(' + gx.toFixed(1) + 'px,' + gy.toFixed(1) + 'px,0)';
+      ring.style.transform = 'translate3d(' + rx.toFixed(1) + 'px,' + ry.toFixed(1) + 'px,0)';
+      // 收敛到位就停下，不空转
+      if (Math.abs(tx-gx) < 0.4 && Math.abs(ty-gy) < 0.4 &&
+          Math.abs(tx-rx) < 0.4 && Math.abs(ty-ry) < 0.4) { raf = null; return; }
+      raf = requestAnimationFrame(tick);
+    }
+    function kick(){ if (!raf) raf = requestAnimationFrame(tick); }
+
+    document.addEventListener('pointermove', function(e){
+      tx = e.clientX; ty = e.clientY;
+      if (!seen) { seen = true; gx = rx = tx; gy = ry = ty; }
+      if (!active) { active = true; glow.classList.add('on'); ring.classList.add('on'); }
+      kick();
+    }, { passive: true });
+
+    // 悬停可点元素：小环放大
+    document.addEventListener('pointerover', function(e){
+      var t = e.target;
+      if (t && t.closest && t.closest('a,button,summary,[role=button]')) ring.classList.add('big');
+    }, { passive: true });
+    document.addEventListener('pointerout', function(e){
+      var t = e.target;
+      if (t && t.closest && t.closest('a,button,summary,[role=button]')) ring.classList.remove('big');
+    }, { passive: true });
+
+    // 指针离开窗口就收起来，别留个孤儿光斑
+    document.documentElement.addEventListener('mouseleave', function(){
+      active = false; glow.classList.remove('on'); ring.classList.remove('on');
+    }, { passive:true });
+    window.addEventListener('blur', function(){
+      active = false; glow.classList.remove('on'); ring.classList.remove('on');
+    }, { passive:true });
+    // 切到后台时也停
+    document.addEventListener('visibilitychange', function(){
+      if (document.hidden) { active = false; glow.classList.remove('on'); ring.classList.remove('on'); }
+    }, { passive:true });
+  })();
 
   /* ============ 7. 飘落花瓣（少量 DOM，纯 CSS 动画） ============ */
   (function makePetals(){
