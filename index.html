@@ -162,6 +162,26 @@
     will-change:opacity;
     filter:saturate(.95) contrast(1.02);
   }
+  /* 两侧填充：同一张照片放大 + 模糊，把 contain 留下的左右空白填满。
+     纯 CSS 复用已有图片，不额外下载任何文件。
+     用 ::before 而不是额外 div —— 不增加 DOM 节点。 */
+  .bg-layer::before{
+    content:'';
+    position:absolute;inset:-8%;
+    background-image:var(--bgimg,none);
+    background-size:cover;background-position:center;background-repeat:no-repeat;
+    /* 放大 + 模糊：看不出是同一张图，只留下它的颜色和光影。
+       比原图更亮更饱和 —— 它叠在 0.42 的透明层下，不提亮两侧仍然是黑的 */
+    filter:blur(72px) saturate(1.7) brightness(1.45);
+    transform:scale(1.16);
+    /* 中间让位给清晰原图：两侧明显、中间淡出 */
+    -webkit-mask-image:linear-gradient(90deg,
+      #000 0%, #000 34%, rgba(0,0,0,.5) 43%, transparent 50%,
+      transparent 50%, rgba(0,0,0,.5) 57%, #000 66%, #000 100%);
+    mask-image:linear-gradient(90deg,
+      #000 0%, #000 34%, rgba(0,0,0,.5) 43%, transparent 50%,
+      transparent 50%, rgba(0,0,0,.5) 57%, #000 66%, #000 100%);
+  }
   .bg-layer.on{opacity:.42;transition-duration:.42s}
   /* 暗化遮罩：纯色渐变，带粉紫底色，省 GPU */
   .bg-veil{
@@ -1138,7 +1158,10 @@
   function showLayer(i, url){
     var el = layers[i];
     if (!el || !url) return;
-    el.style.backgroundImage = 'url("' + url + '")';
+    var val = 'url("' + url + '")';
+    el.style.backgroundImage = val;
+    // 两侧的模糊填充用同一个 URL（伪元素不能 inherit background-image）
+    el.style.setProperty('--bgimg', val);
     // 强制一次回流，让后面 add('on') 的 opacity 过渡真正生效
     void el.offsetWidth;
     el.classList.add('on');
