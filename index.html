@@ -114,13 +114,15 @@
   .bg-stage{
     position:fixed;inset:0;z-index:0;
     overflow:hidden;pointer-events:none;
+    background:#0B0E14;   /* 实底色：层切换时不会透出后面的内容 */
   }
   .bg-layer{
     position:absolute;inset:0;
     /* contain：照片完整显示，不被裁剪；center 居中，空隙用深色填充 */
     background-size:contain;background-position:center;background-repeat:no-repeat;
     opacity:0;
-    transition:opacity 1.2s var(--ease);
+    /* 只做淡入淡出；切换是"先淡出旧的，再淡入新的"，两张不会同时可见 */
+    transition:opacity .55s var(--ease);
     will-change:opacity;
     filter:saturate(.95) contrast(1.02);
   }
@@ -562,6 +564,8 @@
           <p>你好，我是<strong>耿嘉曼</strong>，在读研究生。生活半径很小，基本就是实验室、饭桌和床这三点之间的循环。</p>
           <p>最大的爱好是<strong>睡觉</strong>——只要给我一个枕头，我能在任何时间任何地点入睡。第二爱好是<strong>吃饭</strong>，对好吃的没有抵抗力，一碗热汤就能治愈一整天。</p>
           <p>剩下的时间，基本都交给了<strong>《三角洲行动》</strong>。喜欢那种落地搜刮、听脚步、和队友配合的紧张感，也喜欢打完一局瘫在椅子上的松弛。</p>
+          <p>不过我的打法可能有点不一样：<strong>一般只吃队友打的包</strong>——队友在前面对枪，我在后面负责"保管物资"，分工相当明确。</p>
+          <p>我的<strong>杀心很重，但手法很善良</strong>。脑子里已经把人绕死了三回，手上却总是差那么一点。所以最后常见的画面是：<strong>揣着一把刀，安安静静当只老鼠</strong>，贴着墙根跑图，能绕就绕，能跑就跑，实在不行就……继续跑。</p>
           <p>信条很简单：<strong>实验顺利、吃好、赢一局。</strong><br>（做不到最后一件事也没关系。）</p>
         </div>
 
@@ -606,7 +610,7 @@
         <div class="card">
           <span class="ico">🎯</span>
           <h3>打三角洲</h3>
-          <p>搜刮、架点、听脚步。最喜欢打完一局的那种松弛感。</p>
+          <p>杀心很重，手法很善良。一般只吃队友打的包，揣把刀当老鼠，贴墙根跑图。</p>
         </div>
         <div class="card">
           <span class="ico">🧪</span>
@@ -695,63 +699,58 @@
 (function(){
   'use strict';
 
-  /* ============ 1. 背景轮播 ============ */
-  var BG = window.GALLERY_BG || [
-    { webp: 'photo1.webp', jpg: 'photo1.jpg' },
-    { webp: 'photo2.webp', jpg: 'photo2.jpg' }
-  ];
+  /* ============ 1. 背景轮播（严格串行：淡出旧图 -> 淡入新图） ============ */
+  var BG = window.GALLERY_BG || [];
   var layers = document.querySelectorAll('.bg-layer');
-  var cur = 0, bgTimer = null;
+  var cur = 0, bgTimer = null, switching = false;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // 预加载：只优先加载第一张，其余在需要时再加，省流量
-  var loaded = [];
-  BG.forEach(function(item, i){
-    if (i >= layers.length) return;
+  // 预加载器：加载某一张，回调拿到最终可用的 URL
+  var cache = {};
+  function loadPic(i, cb){
+    if (cache[i]) { cb(cache[i]); return; }
+    var item = BG[i];
+    if (!item) { cb(null); return; }
     var img = new Image();
-    var doLoad = (i === 0); // 首屏只预加载第 1 张
-    img.onload = function(){
-      loaded[i] = true;
-      layers[i].style.backgroundImage = 'url("' + img.src + '")';
-      if (i === 0) layers[0].classList.add('on');
-    };
+    img.onload = function(){ cache[i] = img.src; cb(img.src); };
     img.onerror = function(){
-      if (doLoad) { img.src = item.jpg; img.onload = function(){
-        loaded[i] = true; layers[i].style.backgroundImage = 'url("' + img.src + '")';
-        if (i === 0) layers[0].classList.add('on');
-      }; }
+      if (item.jpg && img.src.indexOf(item.jpg) === -1) { img.src = item.jpg; }
+      else { cb(null); }
     };
-    if (doLoad) img.src = item.webp;
-  });
+    img.src = item.webp || item.jpg;
+  }
+
+  function showLayer(i, url){
+    var el = layers[i];
+    if (!el || !url) return;
+    el.style.backgroundImage = 'url("' + url + '")';
+    el.classList.add('on');
+  }
+
+  // 首屏：只加载第一张
+  if (layers.length && BG.length) {
+    loadPic(0, function(url){
+      if (url) showLayer(0, url);
+    });
+  }
 
   function rotateBg(){
-    if (reduce || layers.length < 2 || BG.length < 2) return;
-    layers[cur].classList.remove('on');
+    if (reduce || layers.length < 2 || BG.length < 2 || switching) return;
+    switching = true;
+    var oldIdx = cur;
     var next = (cur + 1) % layers.length;
-    // 下一张还没加载就先加载
-    if (!loaded[next]) {
-      var item = BG[next];
-      var img = new Image();
-      img.onload = function(){
-        layers[next].style.backgroundImage = 'url("' + img.src + '")';
-        loaded[next] = true;
-        layers[next].classList.add('on');
+
+    loadPic(next, function(url){
+      if (!url) { switching = false; return; }
+      // 1) 先把旧图淡出
+      layers[oldIdx].classList.remove('on');
+      // 2) 等淡出动画结束，再让新图淡入
+      setTimeout(function(){
+        showLayer(next, url);
         cur = next;
-      };
-      img.onerror = function(){
-        img.src = item.jpg;
-        img.onload = function(){
-          layers[next].style.backgroundImage = 'url("' + img.src + '")';
-          loaded[next] = true;
-          layers[next].classList.add('on');
-          cur = next;
-        };
-      };
-      img.src = item.webp;
-      return;
-    }
-    layers[next].classList.add('on');
-    cur = next;
+        switching = false;
+      }, reduce ? 0 : 600);
+    });
   }
   if (!reduce && BG.length > 1) bgTimer = setInterval(rotateBg, 8000);
 
