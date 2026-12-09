@@ -37,6 +37,8 @@
 
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐷</text></svg>">
 <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐷</text></svg>">
+<!-- 首屏背景图优先加载，其余图片延后 -->
+<link rel="preload" as="image" href="g01.webp" type="image/webp" fetchpriority="high">
 <style>
   :root{
     --bg:#0B0E14;
@@ -67,6 +69,19 @@
   }
   a{color:inherit;text-decoration:none}
   ::selection{background:var(--accent-dim);color:#fff}
+  /* 键盘导航的焦点环（鼠标点击不显示） */
+  :focus-visible{
+    outline:2px solid var(--accent);
+    outline-offset:3px;
+    border-radius:4px;
+  }
+  /* 跳转到主内容（屏幕阅读器/键盘用户） */
+  .skip-link{
+    position:absolute;left:-9999px;top:8px;z-index:300;
+    padding:10px 18px;border-radius:8px;
+    background:var(--accent);color:#08111A;font-weight:600;font-size:14px;
+  }
+  .skip-link:focus{left:16px}
   code{
     font-family:ui-monospace,Consolas,monospace;font-size:.9em;
     background:rgba(78,168,222,.12);color:#9FD0F0;
@@ -267,6 +282,30 @@
     display:flex;align-items:flex-end;padding:10px 12px;
     font-size:12px;letter-spacing:.05em;color:#E6EAF2;
   }
+  /* 视频卡片 */
+  .gal-vbox{
+    position:relative;width:100%;height:100%;overflow:hidden;border-radius:10px;
+    background:linear-gradient(160deg,#1A2231,#0F1621);
+  }
+  .gal-vbox img{
+    width:100%;height:100%;object-fit:cover;display:block;
+    transition:transform .6s var(--ease);
+  }
+  .gal-entry button:hover .gal-vbox img{transform:scale(1.07)}
+  .gal-play{
+    position:absolute;left:50%;top:50%;translate:-50% -50%;
+    width:48px;height:48px;border-radius:50%;
+    display:grid;place-items:center;
+    background:rgba(78,168,222,.88);color:#0B0E14;font-size:20px;
+    opacity:0;transition:opacity .3s var(--ease);
+    pointer-events:none;
+  }
+  .gal-entry button:hover .gal-play,
+  .gal-entry button:focus-visible .gal-play{opacity:1}
+  /* 触屏设备没有 hover，直接显示播放按钮 */
+  @media (hover:none){
+    .gal-play{opacity:.9}
+  }
 
   /* ---------- 灯箱 ---------- */
   .lb{
@@ -288,7 +327,8 @@
     box-shadow:0 30px 80px -20px rgba(0,0,0,.9);
     background:#0F1621;
   }
-  .lb-cap{
+  /* 灯箱里图片加载前的浅色占位，避免一片死黑 */
+  .lb-media img{min-width:120px;min-height:120px}  .lb-cap{
     margin-top:16px;text-align:center;
     font-size:13px;color:var(--muted);letter-spacing:.05em;
   }
@@ -500,6 +540,8 @@
 </style>
 </head>
 <body>
+
+<a class="skip-link" href="#top">跳到主要内容</a>
 
 <!-- 全站照片背景（自动轮播） -->
 <div class="bg-stage" id="bgStage" aria-hidden="true">
@@ -754,10 +796,66 @@
       layers[oldIdx].classList.remove('on');
     });
   }
-  if (!reduce && BG.length > 1) bgTimer = setInterval(rotateBg, 8000);
+  if (!reduce && BG.length > 1) {
+    bgTimer = setInterval(rotateBg, 8000);
+    // 页面切到后台时停掉，省电；切回来恢复
+    document.addEventListener('visibilitychange', function(){
+      if (document.hidden) { clearInterval(bgTimer); bgTimer = null; }
+      else if (!bgTimer) { bgTimer = setInterval(rotateBg, 8000); }
+    });
+  }
 
   /* ============ 2. 图库数据 ============ */
   var ITEMS = window.GALLERY_ITEMS || [];
+  var galEntry = document.getElementById('galEntry');
+  var galHint = document.getElementById('galHint');
+
+  // 数据缺失时给个说明，而不是留一片空白
+  if (!ITEMS.length && galEntry) {
+    galEntry.innerHTML = '<p style="grid-column:1/-1;color:#8B94A7;font-size:14px;' +
+      'padding:28px;text-align:center;border:1px dashed #232A38;border-radius:12px">' +
+      '图库正在整理中，稍后再来看看 🐷</p>';
+  }
+  if (ITEMS.length && galHint) galHint.style.display = 'none';
+
+  /* 生成 <picture>：按需给出 srcset，让浏览器自己挑最小可用的那张 */
+  function makePicture(it, mode){
+    var pic = document.createElement('picture');
+
+    // srcset 候选：thumb(360) / mid(720) / full(原图)
+    var cands = [];
+    if (it.thumb) cands.push([it.thumb, 360]);
+    if (it.mid)   cands.push([it.mid,   720]);
+    if (it.webp)  cands.push([it.webp,  it.w || 1600]);
+
+    if (cands.length) {
+      var src = document.createElement('source');
+      src.type = 'image/webp';
+      src.srcset = cands.map(function(c){ return c[0] + ' ' + c[1] + 'w'; }).join(', ');
+      // 卡片约 360px 宽，首屏约 336px，灯箱最大 1100px
+      src.sizes = mode === 'thumb' ? '(max-width:640px) 50vw, 360px'
+                : mode === 'hero'  ? '(max-width:900px) 72vw, 336px'
+                :                    '(max-width:1100px) 94vw, 1100px';
+      pic.appendChild(src);
+    }
+
+    var im = document.createElement('img');
+    im.src = mode === 'thumb' ? (it.thumb || it.mid || it.jpg || it.webp)
+                              : (it.jpg || it.webp);
+    im.alt = it.caption || '';
+    im.decoding = 'async';
+    if (it.w && it.h) { im.width = it.w; im.height = it.h; }
+    im.style.width = '100%'; im.style.height = '100%';
+    im.style.objectFit = 'cover'; im.style.display = 'block';
+    im.style.background = 'linear-gradient(160deg,#1A2231,#0F1621)';
+    // 图片坏了就换成纯色块，不留破图图标
+    im.addEventListener('error', function(){
+      im.removeAttribute('src');
+      im.style.background = 'linear-gradient(160deg,#1A2231,#0F1621)';
+    }, { once: true });
+    pic.appendChild(im);
+    return pic;
+  }
 
   var lb      = document.getElementById('lb');
   var lbMedia = document.getElementById('lbMedia');
@@ -776,25 +874,16 @@
       v.playsInline = true;
       v.preload = 'metadata';
       if (it.poster) v.poster = it.poster;
+      if (it.w && it.h) { v.width = it.w; v.height = it.h; }
       lbMedia.appendChild(v);
     } else {
-      var pic = document.createElement('picture');
-      if (it.webp) {
-        var s = document.createElement('source');
-        s.srcset = it.webp;
-        s.type = 'image/webp';
-        pic.appendChild(s);
-      }
-      var im = document.createElement('img');
-      im.src = it.jpg || it.webp;
-      im.alt = it.caption || '';
-      pic.appendChild(im);
-      lbMedia.appendChild(pic);
+      lbMedia.appendChild(makePicture(it, 'full'));
     }
     lbCount.textContent = (idx + 1) + ' / ' + ITEMS.length;
   }
 
   function openLb(i){
+    if (!ITEMS.length) return;
     lastFocus = document.activeElement;
     render(i);
     lb.classList.add('open');
@@ -802,11 +891,24 @@
     lb.focus();
   }
   function closeLb(){
+    if (!lb.classList.contains('open')) return;
+    var v = lbMedia.querySelector('video');
+    if (v) { try { v.pause(); } catch (err) {} }
     lb.classList.remove('open');
     lbMedia.innerHTML = '';
     document.body.style.overflow = '';
-    if (lastFocus) lastFocus.focus();
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
+
+  /* 灯箱内 Tab 循环，不跑到背后页面去 */
+  lb.addEventListener('keydown', function(e){
+    if (e.key !== 'Tab') return;
+    var f = lb.querySelectorAll('button, [href], video');
+    if (!f.length) return;
+    var first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
 
   document.getElementById('galEntry').addEventListener('click', function(e){
     var b = e.target.closest('button[data-lb]');
@@ -833,55 +935,35 @@
   }, {passive:true});
 
   /* ============ 4. 自动渲染图库卡片 ============ */
-  var galEntry = document.getElementById('galEntry');
   function makeCard(it, i){
     var b = document.createElement('button');
     b.type = 'button';
     b.dataset.lb = i;
-    b.setAttribute('aria-label', (it.caption || it.type === 'video' ? '视频' : '照片') + ' ' + (i + 1));
+    b.setAttribute('aria-label', (it.caption || (it.type === 'video' ? '视频' : '照片')) + ' ' + (i + 1));
     b.className = 'gal-item';
 
     if (it.type === 'video') {
       var vbox = document.createElement('div');
-      vbox.style.position = 'relative'; vbox.style.width = '100%'; vbox.style.height = '100%';
-      vbox.style.overflow = 'hidden'; vbox.style.borderRadius = '10px';
-      vbox.style.background = 'linear-gradient(160deg,#1A2231,#0F1621)';
+      vbox.className = 'gal-vbox';
 
       var poster = document.createElement('img');
-      poster.src = it.poster || it.webp || it.jpg || it.src;
-      poster.style.width = '100%'; poster.style.height = '100%';
-      poster.style.objectFit = 'cover'; poster.style.display = 'block';
+      poster.src = it.poster || it.webp || it.jpg || '';
+      poster.alt = '';
       poster.loading = 'lazy';
+      poster.decoding = 'async';
       vbox.appendChild(poster);
 
       var play = document.createElement('span');
-      play.style.position = 'absolute'; play.style.left = '50%'; play.style.top = '50%';
-      play.style.translate = '-50% -50%';
-      play.style.width = '48px'; play.style.height = '48px';
-      play.style.borderRadius = '50%'; play.style.background = 'rgba(78,168,222,.85)';
-      play.style.color = '#0B0E14'; play.style.fontSize = '22px';
-      play.style.display = 'grid'; play.style.placeItems = 'center';
-      play.style.opacity = '0'; play.style.transition = 'opacity .3s';
+      play.className = 'gal-play';
       play.textContent = '▶';
+      play.setAttribute('aria-hidden', 'true');
       vbox.appendChild(play);
 
       b.appendChild(vbox);
-      b.addEventListener('mouseenter', function(){ play.style.opacity = '1'; });
-      b.addEventListener('mouseleave', function(){ play.style.opacity = '0'; });
     } else {
-      var pic = document.createElement('picture');
-      if (it.webp) {
-        var s = document.createElement('source');
-        s.srcset = it.webp; s.type = 'image/webp';
-        pic.appendChild(s);
-      }
-      var im = document.createElement('img');
-      im.src = it.jpg || it.webp || it.src;
-      im.alt = it.caption || '';
-      im.loading = 'lazy'; im.decoding = 'async';
-      im.style.width = '100%'; im.style.height = '100%';
-      im.style.objectFit = 'cover'; im.style.display = 'block';
-      pic.appendChild(im);
+      var pic = makePicture(it, 'thumb');
+      var im = pic.querySelector('img');
+      if (im) im.loading = 'lazy';
       b.appendChild(pic);
     }
 
@@ -903,37 +985,32 @@
   /* ============ 首屏滚动画廊（只显示图片，动态生成） ============ */
   var galleryTrack = document.getElementById('galleryTrack');
   var heroImages = ITEMS.filter(function(it){ return it.type === 'image'; });
-  function makeHeroSlide(it, i){
-    var s = document.createElement('div');
-    s.className = 'slide';
-    var pic = document.createElement('picture');
-    if (it.webp) {
-      var src = document.createElement('source');
-      src.srcset = it.webp; src.type = 'image/webp';
-      pic.appendChild(src);
-    }
-    var im = document.createElement('img');
-    im.src = it.jpg || it.webp || it.src;
-    im.alt = it.caption || '';
-    im.loading = 'lazy'; im.decoding = 'async';
-    im.style.width = '100%'; im.style.height = '100%';
-    im.style.objectFit = 'cover'; im.style.display = 'block';
-    im.style.background = 'linear-gradient(160deg,#1A2231,#0F1621)';
-    pic.appendChild(im);
-    s.appendChild(pic);
-    return s;
-  }
   if (galleryTrack && heroImages.length > 0) {
     galleryTrack.innerHTML = '';
-    // 原始 + 副本，构成无缝循环
-    heroImages.forEach(function(it, i){
-      galleryTrack.appendChild(makeHeroSlide(it, i));
+    // 原始 + 副本，构成无缝循环（副本不加载入优先级）
+    heroImages.forEach(function(it){
+      var s = document.createElement('div');
+      s.className = 'slide';
+      var pic = makePicture(it, 'hero');
+      var im = pic.querySelector('img');
+      if (im) {
+        im.loading = 'lazy';
+        im.style.objectFit = 'cover';
+      }
+      s.appendChild(pic);
+      galleryTrack.appendChild(s);
     });
-    heroImages.forEach(function(it, i){
-      galleryTrack.appendChild(makeHeroSlide(it, i));
+    heroImages.forEach(function(it){
+      var s = document.createElement('div');
+      s.className = 'slide';
+      var pic = makePicture(it, 'hero');
+      var im = pic.querySelector('img');
+      if (im) { im.loading = 'lazy'; im.setAttribute('aria-hidden', 'true'); im.alt = ''; }
+      s.appendChild(pic);
+      galleryTrack.appendChild(s);
     });
-    // 轨道高度 = 单张高度 × 2（原始+副本），配合 CSS -50% 循环
-    galleryTrack.style.flexDirection = 'column';
+    // 无缝滚动总时长随张数伸缩，避免张数多了滚太快
+    galleryTrack.style.animationDuration = Math.round(heroImages.length * 2.6) + 's';
   }
 
   /* ============ 5. 滚动进场动画 ============ */
