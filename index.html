@@ -658,14 +658,14 @@
   /* 逐字入场：只有 JS 成功拆字后才隐藏，无脚本时姓名始终可见 */
   h1.name.split .ch{
     display:inline-block;
-    opacity:0;transform:translateY(22px) rotate(4deg);
-    animation:chIn .72s var(--ease) forwards;
+    opacity:0;transform:translateY(18px) rotate(3deg);
+    animation:chIn .6s var(--ease) forwards;
   }
   @keyframes chIn{to{opacity:1;transform:none}}
-  h1.name.split .ch:nth-child(1){animation-delay:.08s}
-  h1.name.split .ch:nth-child(2){animation-delay:.20s}
-  h1.name.split .ch:nth-child(3){animation-delay:.32s}
-  h1.name.split .ch:nth-child(4){animation-delay:.44s}
+  h1.name.split .ch:nth-child(1){animation-delay:.04s}
+  h1.name.split .ch:nth-child(2){animation-delay:.12s}
+  h1.name.split .ch:nth-child(3){animation-delay:.20s}
+  h1.name.split .ch:nth-child(4){animation-delay:.28s}
   /* 悬停单字凸起 + 粉色光晕 */
   h1.name.split .ch:hover{
     transform:translateY(-6px) scale(1.06);
@@ -976,28 +976,34 @@
 
   /* ---------- 入场动画 ---------- */
   @keyframes fadeUp{
-    from{opacity:0;transform:translateY(22px)}
+    from{opacity:0;transform:translateY(14px)}
     to{opacity:1;transform:none}
+  }
+  /* 只动位置的版本：给首屏第一个元素用，
+     这样首帧就有可绘制内容，FCP 不会被入场动画拖到 1 秒以后 */
+  @keyframes slideUp{
+    from{transform:translateY(10px)}
+    to{transform:none}
   }
   @keyframes riseIn{
-    from{opacity:0;transform:translateY(14px) scale(.96)}
+    from{opacity:0;transform:translateY(10px) scale(.975)}
     to{opacity:1;transform:none}
   }
-  .hero .eyebrow{animation:fadeUp .7s var(--ease) both}
+  .hero .eyebrow{animation:slideUp .42s var(--ease) both}
   /* 姓名交给逐字动画；这里再加一层整体上浮会让位置看起来跑偏 */
-  .hero h1.name:not(.split){animation:fadeUp .8s .08s var(--ease) both}
-  .hero .tagline{animation:fadeUp .8s .18s var(--ease) both}
-  .hero .hero-actions{animation:fadeUp .8s .28s var(--ease) both}
-  .hero .mood{animation:fadeUp .8s .40s var(--ease) both}
-  .hero-meta .meta-chip:nth-child(1){animation:riseIn .6s .48s var(--ease) both}
-  .hero-meta .meta-chip:nth-child(2){animation:riseIn .6s .56s var(--ease) both}
-  .hero-meta .meta-chip:nth-child(3){animation:riseIn .6s .64s var(--ease) both}
+  .hero h1.name:not(.split){animation:fadeUp .5s .02s var(--ease) both}
+  .hero .tagline{animation:fadeUp .5s .08s var(--ease) both}
+  .hero .hero-actions{animation:fadeUp .5s .14s var(--ease) both}
+  .hero .mood{animation:fadeUp .5s .20s var(--ease) both}
+  .hero-meta .meta-chip:nth-child(1){animation:riseIn .45s .26s var(--ease) both}
+  .hero-meta .meta-chip:nth-child(2){animation:riseIn .45s .32s var(--ease) both}
+  .hero-meta .meta-chip:nth-child(3){animation:riseIn .45s .38s var(--ease) both}
   /* 姓名下划光条：从左扫到右，做出"系统点亮"的感觉 */
   .hero-copy h1.name::after{
     content:"";display:block;height:2px;margin-top:16px;border-radius:2px;
     background:linear-gradient(90deg,transparent,var(--accent) 18%,var(--lilac) 62%,transparent);
     transform:scaleX(0);transform-origin:0 50%;
-    animation:underlineIn 1.15s .52s var(--ease) both;
+    animation:underlineIn .8s .30s var(--ease) both;
   }
   @keyframes underlineIn{
     0%  {transform:scaleX(0);opacity:0}
@@ -1059,53 +1065,9 @@
     .nav-links{gap:10px;font-size:12px}
     .brand{font-size:13px}
   }
-
-  /* ================= 开场：品牌光带揭开 =================
-     默认对点击透明（pointer-events:none），所以永远不会挡住页面。
-     CSS 自带 3 秒兜底自动退场；脚本就绪后会提前加 .out 更快退场。 */
-  .boot{
-    position:fixed;inset:0;z-index:99;pointer-events:none;
-    display:grid;place-items:center;
-    background:radial-gradient(80% 70% at 50% 48%,#22122C 0%,#0D0813 70%);
-    animation:bootOut .7s 3s cubic-bezier(.4,0,.2,1) forwards;
-  }
-  .boot.out{animation:bootOut .42s 0s cubic-bezier(.4,0,.2,1) forwards}
-  .boot-mark{
-    font-size:clamp(20px,4vw,30px);font-weight:700;letter-spacing:.34em;
-    color:transparent;
-    background:linear-gradient(90deg,#F3A6C4,#D9A8E8,#BFA2F5,#F3A6C4);
-    background-size:220% 100%;
-    -webkit-background-clip:text;background-clip:text;
-    animation:bootShine 1.15s linear infinite;
-  }
-  .boot-mark::after{
-    content:"";display:block;height:2px;margin-top:12px;border-radius:2px;
-    background:linear-gradient(90deg,transparent,#F3A6C4,#BFA2F5,transparent);
-    transform-origin:0 50%;
-    animation:bootBar 1.05s cubic-bezier(.3,0,.2,1) forwards;
-  }
-  @keyframes bootOut{
-    to{opacity:0;visibility:hidden}
-  }
-  @keyframes bootShine{
-    0%  {background-position:0% 50%}
-    100%{background-position:200% 50%}
-  }
-  @keyframes bootBar{
-    0%  {transform:scaleX(0);opacity:.2}
-    70% {transform:scaleX(1);opacity:1}
-    100%{transform:scaleX(1);opacity:0}
-  }
-  @media (prefers-reduced-motion:reduce){
-    /* 减少动效时直接不显示开场，避免闪烁 */
-    .boot{display:none}
-  }
 </style>
 </head>
 <body>
-
-<!-- 开场品牌光带（纯 CSS 自动退场，无脚本也能正常显示页面） -->
-<div class="boot" aria-hidden="true"><div class="boot-mark">GJMDZT</div></div>
 
 <a class="skip-link" href="#top">跳到主要内容</a>
 
@@ -1374,32 +1336,6 @@
 
   /* ============ 1. 全站背景：程序化极光星云（零图片，实时渲染） ============ */
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  /* ============ 0. 开场遮罩退场（与首屏动画同步） ============ */
-  (function bootOut(){
-    var boot = document.querySelector('.boot');
-    if (!boot) return;
-    if (reduce) { boot.remove(); return; }
-    // 首帧画出后立刻退场：只做一次极短的品牌闪现，绝不拖慢看到内容的时间
-    function dismiss(){
-      if (!boot.isConnected) return;
-      boot.classList.add('out');
-      setTimeout(function(){ if (boot.isConnected) boot.remove(); }, 460);
-    }
-    function schedule(){
-      // 双 rAF：确保首屏已真正合成，再做淡出
-      requestAnimationFrame(function(){
-        requestAnimationFrame(function(){ setTimeout(dismiss, 120); });
-      });
-    }
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', schedule, { once: true });
-    } else {
-      schedule();
-    }
-    // 兜底：无论发生什么，遮罩都不会久留
-    setTimeout(dismiss, 700);
-  })();
 
   (function ambientBg(){
     var grid = document.getElementById('bgGrid');
