@@ -1069,7 +1069,7 @@
     background:radial-gradient(80% 70% at 50% 48%,#22122C 0%,#0D0813 70%);
     animation:bootOut .7s 3s cubic-bezier(.4,0,.2,1) forwards;
   }
-  .boot.out{animation:bootOut .5s 0s cubic-bezier(.4,0,.2,1) forwards}
+  .boot.out{animation:bootOut .42s 0s cubic-bezier(.4,0,.2,1) forwards}
   .boot-mark{
     font-size:clamp(20px,4vw,30px);font-weight:700;letter-spacing:.34em;
     color:transparent;
@@ -1384,12 +1384,12 @@
     function dismiss(){
       if (!boot.isConnected) return;
       boot.classList.add('out');
-      setTimeout(function(){ if (boot.isConnected) boot.remove(); }, 560);
+      setTimeout(function(){ if (boot.isConnected) boot.remove(); }, 460);
     }
-    if (document.readyState === 'complete') setTimeout(dismiss, 260);
-    else window.addEventListener('load', function(){ setTimeout(dismiss, 120); }, { once: true });
+    if (document.readyState === 'complete') setTimeout(dismiss, 180);
+    else window.addEventListener('load', function(){ setTimeout(dismiss, 90); }, { once: true });
     // 兜底：即使 load 事件因某个资源迟迟不结束，也不让遮罩久留
-    setTimeout(dismiss, 900);
+    setTimeout(dismiss, 620);
   })();
 
   (function ambientBg(){
