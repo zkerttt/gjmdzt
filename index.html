@@ -1380,16 +1380,25 @@
     var boot = document.querySelector('.boot');
     if (!boot) return;
     if (reduce) { boot.remove(); return; }
-    // 让开场短暂停留到首屏字体/布局稳定，再做一次柔和淡出
+    // 首帧画出后立刻退场：只做一次极短的品牌闪现，绝不拖慢看到内容的时间
     function dismiss(){
       if (!boot.isConnected) return;
       boot.classList.add('out');
       setTimeout(function(){ if (boot.isConnected) boot.remove(); }, 460);
     }
-    if (document.readyState === 'complete') setTimeout(dismiss, 180);
-    else window.addEventListener('load', function(){ setTimeout(dismiss, 90); }, { once: true });
-    // 兜底：即使 load 事件因某个资源迟迟不结束，也不让遮罩久留
-    setTimeout(dismiss, 620);
+    function schedule(){
+      // 双 rAF：确保首屏已真正合成，再做淡出
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){ setTimeout(dismiss, 120); });
+      });
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', schedule, { once: true });
+    } else {
+      schedule();
+    }
+    // 兜底：无论发生什么，遮罩都不会久留
+    setTimeout(dismiss, 700);
   })();
 
   (function ambientBg(){
