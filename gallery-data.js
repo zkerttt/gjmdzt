@@ -1,31 +1,5 @@
 // 由 prepare-media.mjs 自动生成，请勿手改
 // 重新生成：node prepare-media.mjs
-window.GALLERY_BG = [
-  {
-    "webp": "g01.webp",
-    "jpg": "g01.jpg",
-    "thumb": "g01t.webp",
-    "mid": "g01m.webp"
-  },
-  {
-    "webp": "g02.webp",
-    "jpg": "g02.jpg",
-    "thumb": "g02t.webp",
-    "mid": "g02m.webp"
-  },
-  {
-    "webp": "g03.webp",
-    "jpg": "g03.jpg",
-    "thumb": "g03t.webp",
-    "mid": "g03m.webp"
-  },
-  {
-    "webp": "g04.webp",
-    "jpg": "g04.jpg",
-    "thumb": "g04t.webp",
-    "mid": "g04m.webp"
-  }
-];
 window.GALLERY_ITEMS = [
   {
     "type": "image",

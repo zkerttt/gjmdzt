@@ -38,8 +38,7 @@
 
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐷</text></svg>">
 <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐷</text></svg>">
-<!-- 首屏背景图优先加载，其余图片延后 -->
-<link rel="preload" as="image" href="g01m.webp" type="image/webp" fetchpriority="high">
+<!-- 背景改为实时渲染，不再下载任何背景大图，首屏更快 -->
 <style>
   :root{
     --bg:#0F0B15;
@@ -147,50 +146,95 @@
   }
   .nav-links a:hover::after{transform:scaleX(1)}
 
-  /* ---------- 全站照片背景轮播 ---------- */
+  /* ================= 全站背景：程序化极光星云（零图片，纯 CSS） =================
+     全部由渐变 + transform 构成：不下载任何背景图，首屏不等待、无解码成本。
+     只动 transform / opacity，常驻独立合成层，滚动时零重绘。 */
   .bg-stage{
-    position:fixed;inset:0;z-index:0;    overflow:hidden;pointer-events:none;
-    background:#0F0B15;   /* 实底色：层切换时不会透出后面的内容 */
+    position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+    contain:strict;                 /* 与文档其余部分彻底隔离，滚动不参与重算 */
+    background:
+      radial-gradient(150% 110% at 50% -18%,#33173F 0%,#1C1026 38%,#0C0712 76%);
   }
-  .bg-layer{
+  /* 极光星云：四团超大柔光，缓慢呼吸漂移 */
+  .bg-mesh{
+    position:absolute;inset:-30%;
+    background:
+      radial-gradient(36% 42% at 24% 28%,rgba(243,166,196,.62),transparent 64%),
+      radial-gradient(32% 40% at 76% 22%,rgba(191,162,245,.52),transparent 66%),
+      radial-gradient(40% 36% at 64% 76%,rgba(217,168,232,.42),transparent 68%),
+      radial-gradient(30% 32% at 14% 82%,rgba(255,214,180,.20),transparent 66%);
+    animation:meshDrift 46s ease-in-out infinite alternate;
+    will-change:transform;
+  }
+  /* 舞台光束：两束静态斜向光，制造纵深（无动画，零成本） */
+  .bg-beams{
+    position:absolute;inset:-20%;pointer-events:none;
+    background:
+      linear-gradient(74deg,transparent 30%,rgba(243,166,196,.10) 41%,rgba(255,255,255,.05) 46%,transparent 54%),
+      linear-gradient(104deg,transparent 52%,rgba(191,162,245,.10) 63%,rgba(255,255,255,.04) 68%,transparent 76%);
+  }
+  @keyframes meshDrift{
+    0%  {transform:translate3d(-2%,-1%,0) scale(1)   rotate(0deg)}
+    50% {transform:translate3d(2%,2%,0)   scale(1.08) rotate(4deg)}
+    100%{transform:translate3d(-1%,3%,0)  scale(1.03) rotate(-4deg)}
+  }
+  /* 技术网格：极细网格线，全页铺满，越靠中心越清晰 */
+  .bg-grid{
     position:absolute;inset:0;
-    /* contain：照片完整显示，不被裁剪；center 居中，空隙用深色填充 */
-    background-size:contain;background-position:center;background-repeat:no-repeat;
-    opacity:0;
-    /* 淡出略快、淡入稍慢：中间"没有背景"的空窗越短越不显眼 */
-    transition:opacity .34s var(--ease);
+    background-image:
+      linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);
+    background-size:72px 72px;
+    -webkit-mask-image:radial-gradient(64% 58% at var(--mx,50%) var(--my,30%),
+      #000 0%,rgba(0,0,0,.55) 44%,rgba(0,0,0,.12) 72%,transparent 92%);
+    mask-image:radial-gradient(64% 58% at var(--mx,50%) var(--my,30%),
+      #000 0%,rgba(0,0,0,.55) 44%,rgba(0,0,0,.12) 72%,transparent 92%);
+  }
+  /* 星点：三层不同尺寸的点阵，慢速反向漂移，制造景深 */
+  .bg-stars{
+    position:absolute;inset:0;
+    background-image:
+      radial-gradient(1.6px 1.6px at 18% 22%,rgba(255,255,255,.85),transparent),
+      radial-gradient(1.4px 1.4px at 72% 12%,rgba(255,235,245,.75),transparent),
+      radial-gradient(1.8px 1.8px at 44% 68%,rgba(232,214,255,.8),transparent),
+      radial-gradient(1.2px 1.2px at 88% 52%,rgba(255,255,255,.7),transparent),
+      radial-gradient(1.5px 1.5px at 8%  76%,rgba(248,201,221,.8),transparent),
+      radial-gradient(1.3px 1.3px at 62% 88%,rgba(255,255,255,.65),transparent),
+      radial-gradient(1.7px 1.7px at 32% 40%,rgba(255,246,251,.9),transparent);
+    background-size:100% 100%;
+    animation:starPulse 9s ease-in-out infinite alternate;
+  }
+  @keyframes starPulse{
+    0%  {opacity:.45;transform:translate3d(0,0,0)}
+    100%{opacity:.9; transform:translate3d(0,-14px,0)}
+  }
+  /* 分区色调：四层柔光叠在一起，只切换透明度做交叉淡入 —— 不会有颜色硬跳 */
+  .bg-tint{
+    position:absolute;inset:-20%;pointer-events:none;
+    opacity:0;transition:opacity 1.1s var(--ease);
     will-change:opacity;
-    filter:saturate(.95) contrast(1.02);
   }
-  /* 两侧填充：同一张照片放大 + 模糊，把 contain 留下的左右空白填满。
-     纯 CSS 复用已有图片，不额外下载任何文件。
-     用 ::before 而不是额外 div —— 不增加 DOM 节点。 */
-  .bg-layer::before{
-    content:'';
-    position:absolute;inset:-8%;
-    background-image:var(--bgimg,none);
-    background-size:cover;background-position:center;background-repeat:no-repeat;
-    /* 放大 + 模糊：看不出是同一张图，只留下它的颜色和光影。
-       比原图更亮更饱和 —— 它叠在 0.42 的透明层下，不提亮两侧仍然是黑的 */
-    filter:blur(72px) saturate(1.7) brightness(1.45);
-    transform:scale(1.16);
-    /* 中间让位给清晰原图：两侧明显、中间淡出 */
-    -webkit-mask-image:linear-gradient(90deg,
-      #000 0%, #000 34%, rgba(0,0,0,.5) 43%, transparent 50%,
-      transparent 50%, rgba(0,0,0,.5) 57%, #000 66%, #000 100%);
-    mask-image:linear-gradient(90deg,
-      #000 0%, #000 34%, rgba(0,0,0,.5) 43%, transparent 50%,
-      transparent 50%, rgba(0,0,0,.5) 57%, #000 66%, #000 100%);
+  .bg-tint.on{opacity:1}
+  .bg-tint:nth-child(1){
+    background:radial-gradient(46% 40% at 20% 26%,rgba(243,166,196,.34),transparent 70%);
   }
-  .bg-layer.on{opacity:.42;transition-duration:.42s}
-  /* 暗化遮罩：纯色渐变，带粉紫底色，省 GPU */
+  .bg-tint:nth-child(2){
+    background:radial-gradient(50% 44% at 82% 32%,rgba(191,162,245,.34),transparent 70%);
+  }
+  .bg-tint:nth-child(3){
+    background:radial-gradient(48% 42% at 34% 82%,rgba(255,214,180,.22),transparent 70%);
+  }
+  .bg-tint:nth-child(4){
+    background:radial-gradient(52% 46% at 66% 74%,rgba(160,196,255,.24),transparent 70%);
+  }
+
+  /* 光晕遮罩：让内容区更沉，边缘更透气 */
   .bg-veil{
     position:fixed;inset:0;z-index:1;pointer-events:none;
     background:
-      radial-gradient(140% 100% at 18% 8%,rgba(243,166,196,.17),transparent 58%),
-      radial-gradient(120% 90% at 92% 88%,rgba(191,162,245,.15),transparent 60%),
-      radial-gradient(90% 70% at 50% 55%,rgba(217,168,232,.08),transparent 62%),
-      linear-gradient(180deg,rgba(28,16,32,.78) 0%,rgba(24,15,30,.66) 40%,rgba(26,15,31,.86) 100%);
+      radial-gradient(120% 80% at 50% 0%,rgba(12,7,18,.16),transparent 62%),
+      radial-gradient(100% 70% at 50% 100%,rgba(10,6,15,.34),transparent 66%),
+      linear-gradient(180deg,rgba(12,8,18,.24) 0%,rgba(12,8,18,.06) 38%,rgba(10,6,16,.32) 100%);
   }
   /* 噪点层：极轻，避免色带 */
   .bg-grain{
@@ -280,54 +324,6 @@
 
   /* ================= 全页柔光：粉紫光晕缓慢漂移 ================= */
   /* 三个大半径径向渐变，不用 filter:blur（大元素模糊很吃 GPU） */
-  .aurora{
-    position:fixed;inset:0;z-index:2;pointer-events:none;
-    overflow:hidden;contain:paint;
-  }
-  .aurora i{
-    position:absolute;display:block;border-radius:50%;
-    will-change:transform;
-  }
-  .aurora i:nth-child(1){
-    width:70vw;height:70vw;left:-18vw;top:-22vw;
-    background:radial-gradient(circle,rgba(243,166,196,.30),transparent 60%);
-    animation:drift1 34s ease-in-out infinite;
-  }
-  .aurora i:nth-child(2){
-    width:62vw;height:62vw;right:-16vw;top:24vh;
-    background:radial-gradient(circle,rgba(191,162,245,.26),transparent 60%);
-    animation:drift2 42s ease-in-out infinite;
-  }
-  .aurora i:nth-child(3){
-    width:56vw;height:56vw;left:22vw;bottom:-24vw;
-    background:radial-gradient(circle,rgba(255,232,214,.14),transparent 62%);
-    animation:drift3 38s ease-in-out infinite;
-  }
-  @keyframes drift1{
-    0%,100%{transform:translate3d(0,0,0) scale(1)}
-    50%    {transform:translate3d(6vw,5vh,0) scale(1.12)}
-  }
-  @keyframes drift2{
-    0%,100%{transform:translate3d(0,0,0) scale(1.06)}
-    50%    {transform:translate3d(-7vw,-6vh,0) scale(.94)}
-  }
-  @keyframes drift3{
-    0%,100%{transform:translate3d(0,0,0) scale(.96)}
-    50%    {transform:translate3d(4vw,-7vh,0) scale(1.1)}
-  }
-  /* 触屏设备性能有限：关掉柔光漂移，只保留静态光晕 */
-  @media (hover:none){
-    .aurora i{animation:none;opacity:.8}
-  }
-  @media (prefers-reduced-motion:reduce){
-    .aurora i{animation:none}
-  }
-  @media (max-width:640px){
-    .aurora i:nth-child(1){width:130vw;height:130vw;left:-55vw;top:-38vw}
-    .aurora i:nth-child(2){width:120vw;height:120vw;right:-50vw;top:34vh}
-    .aurora i:nth-child(3){display:none}
-  }
-
   /* ================= 滚动进度条（顶部渐变细线） ================= */
   .scroll-progress{
     position:fixed;top:0;left:0;z-index:60;
@@ -404,18 +400,20 @@
     position:relative;min-height:100vh;
     display:flex;align-items:center;
     padding:120px 0 100px;overflow:hidden;
+    isolation:isolate;
   }
+  /* 光晕：径向渐变本身就有柔和衰减，不用 filter:blur（省一次大图层模糊） */
   .hero::before,.hero::after{
     content:"";position:absolute;border-radius:50%;
-    filter:blur(90px);pointer-events:none;
+    pointer-events:none;z-index:-1;
   }
   .hero::before{
-    width:620px;height:620px;top:-180px;right:-140px;
-    background:radial-gradient(circle,rgba(243,166,196,.22),transparent 68%);
+    width:720px;height:720px;top:-260px;right:-200px;
+    background:radial-gradient(circle,rgba(243,166,196,.20),rgba(243,166,196,.06) 42%,transparent 68%);
   }
   .hero::after{
-    width:520px;height:520px;bottom:-200px;left:-160px;
-    background:radial-gradient(circle,rgba(191,162,245,.16),transparent 68%);
+    width:620px;height:620px;bottom:-260px;left:-200px;
+    background:radial-gradient(circle,rgba(191,162,245,.15),rgba(191,162,245,.04) 44%,transparent 68%);
   }
   .hero .wrap{position:relative;z-index:1}
 
@@ -456,6 +454,26 @@
     will-change:transform;
   }
   .gallery:hover .gallery-track{animation-play-state:paused}
+
+  /* 扫描光带：极慢地从上滑到下，给首屏照片墙加一层"运行中"的科技感 */
+  .gallery::after{
+    content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
+    background:linear-gradient(180deg,
+      transparent 0%,rgba(243,166,196,.10) 42%,rgba(255,255,255,.16) 50%,
+      rgba(191,162,245,.10) 58%,transparent 100%);
+    height:42%;top:-42%;
+    animation:scanSweep 7.5s cubic-bezier(.55,0,.45,1) infinite;
+    will-change:transform;
+  }
+  @keyframes scanSweep{
+    0%  {transform:translate3d(0,0,0);opacity:0}
+    12% {opacity:1}
+    72% {opacity:.9}
+    100%{transform:translate3d(0,340%,0);opacity:0}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .gallery::after{display:none}
+  }
 
   .gallery .slide{
     position:relative;
@@ -498,8 +516,7 @@
 
   @media (prefers-reduced-motion:reduce){
     .gallery-track{animation:none}
-    .bg-layer{transition:opacity .6s var(--ease);transform:none!important}
-    .bg-layer.on{opacity:.28}
+    .bg-mesh,.bg-stars{animation:none}
   }
 
   /* ---------- 图库入口卡片 ---------- */
@@ -631,6 +648,9 @@
     margin:0;
     font-size:clamp(46px,9vw,84px);
     line-height:1.08;font-weight:700;letter-spacing:.04em;
+    position:relative;
+    /* 叠一层极淡的粉色描边光晕，做出 HUD 发光字的感觉（不改字形，不影响可读性） */
+    text-shadow:0 0 28px rgba(243,166,196,.30), 0 0 64px rgba(191,162,245,.18);
   }
   /* 每个字用「同一色带在该位置的纯色」着色（JS 计算），
      不使用 background-clip:text —— 拆成多个 inline-block 后它只会画出第一个字。 */
@@ -660,16 +680,16 @@
   .tagline{
     margin:22px 0 0;
     font-size:clamp(17px,2.4vw,21px);
-    color:#C9BCCE;max-width:32em;
+    color:#D6C9DB;max-width:32em;
   }
   .tagline .pig{margin-right:6px}
-  /* 首屏文字垫一层柔和暗影，背景照片亮的时候也读得清 */
+  /* 首屏文字垫一层柔和暗影，任何背景上都读得清（纯渐变，无模糊滤镜） */
   .hero-copy{position:relative}
   .hero-copy::before{
     content:"";position:absolute;z-index:-1;
     left:-56px;top:-48px;right:-24px;bottom:-40px;
     border-radius:36px;pointer-events:none;
-    background:radial-gradient(78% 72% at 32% 42%,rgba(12,7,18,.78),rgba(12,7,18,.42) 58%,transparent 78%);
+    background:radial-gradient(78% 72% at 32% 42%,rgba(12,7,18,.72),rgba(12,7,18,.34) 58%,transparent 78%);
   }
   @media (max-width:640px){
     /* 小屏往外扩会顶出横向滚动条，收紧到容器内 */
@@ -677,6 +697,48 @@
   }
 
   .hero-actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:44px}
+
+  /* ---------- 首屏技术感细节：状态胶囊 + 实时时钟 ---------- */
+  .hero-meta{
+    display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:26px;
+  }
+  .meta-chip{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:11.5px;letter-spacing:.12em;
+    padding:5px 12px;border-radius:999px;
+    color:#CDBFD6;
+    background:rgba(255,255,255,.045);
+    border:1px solid rgba(255,255,255,.11);
+    /* 极细内高光，做出玻璃质感但不使用 backdrop-filter */
+    box-shadow:0 1px 0 rgba(255,255,255,.05) inset;
+    transition:color .3s var(--ease),border-color .3s var(--ease),background .3s var(--ease);
+  }
+  .meta-chip:hover{
+    color:#F4EBF4;border-color:rgba(243,166,196,.42);
+    background:rgba(243,166,196,.10);
+  }
+  .meta-dot{
+    width:5px;height:5px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 0 3px rgba(243,166,196,.16);
+    animation:metaPulse 2.6s ease-in-out infinite;
+  }
+  @keyframes metaPulse{
+    0%,100%{opacity:1;box-shadow:0 0 0 3px rgba(243,166,196,.16)}
+    50%    {opacity:.55;box-shadow:0 0 0 6px rgba(243,166,196,.04)}
+  }
+  /* 时钟用等宽数字，跳动时不左右抖动 */
+  .meta-clock{
+    font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+    letter-spacing:.10em;color:#DCB9CE;
+    font-variant-numeric:tabular-nums;
+  }
+  @media (prefers-reduced-motion:reduce){
+    .meta-dot{animation:none}
+  }
+  @media (max-width:400px){
+    .hero-meta{gap:7px;margin-top:22px}
+    .meta-chip{font-size:10.5px;padding:4px 10px}
+  }
 
   .btn{
     display:inline-flex;align-items:center;gap:9px;
@@ -764,6 +826,9 @@
     content:"";width:1px;height:34px;
     background:linear-gradient(180deg,var(--line),transparent);
   }
+
+  /* ---------- 交叉观察：进一步减少动画常驻开销 ---------- */
+  .petals{contain:strict}
 
   /* ---------- 通用区块 ---------- */
   .section{padding:104px 0}
@@ -914,11 +979,37 @@
     from{opacity:0;transform:translateY(22px)}
     to{opacity:1;transform:none}
   }
+  @keyframes riseIn{
+    from{opacity:0;transform:translateY(14px) scale(.96)}
+    to{opacity:1;transform:none}
+  }
   .hero .eyebrow{animation:fadeUp .7s var(--ease) both}
   /* 姓名交给逐字动画；这里再加一层整体上浮会让位置看起来跑偏 */
   .hero h1.name:not(.split){animation:fadeUp .8s .08s var(--ease) both}
   .hero .tagline{animation:fadeUp .8s .18s var(--ease) both}
   .hero .hero-actions{animation:fadeUp .8s .28s var(--ease) both}
+  .hero .mood{animation:fadeUp .8s .40s var(--ease) both}
+  .hero-meta .meta-chip:nth-child(1){animation:riseIn .6s .48s var(--ease) both}
+  .hero-meta .meta-chip:nth-child(2){animation:riseIn .6s .56s var(--ease) both}
+  .hero-meta .meta-chip:nth-child(3){animation:riseIn .6s .64s var(--ease) both}
+  /* 姓名下划光条：从左扫到右，做出"系统点亮"的感觉 */
+  .hero-copy h1.name::after{
+    content:"";display:block;height:2px;margin-top:16px;border-radius:2px;
+    background:linear-gradient(90deg,transparent,var(--accent) 18%,var(--lilac) 62%,transparent);
+    transform:scaleX(0);transform-origin:0 50%;
+    animation:underlineIn 1.15s .52s var(--ease) both;
+  }
+  @keyframes underlineIn{
+    0%  {transform:scaleX(0);opacity:0}
+    60% {opacity:.95}
+    100%{transform:scaleX(1);opacity:.62}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .hero .eyebrow,.hero h1.name,.hero .tagline,
+    .hero .hero-actions,.hero .mood,
+    .hero-meta .meta-chip{animation:none}
+    .hero-copy h1.name::after{animation:none;transform:scaleX(1);opacity:.62}
+  }
 
   @supports (animation-timeline: view()){
     @keyframes reveal{
@@ -968,24 +1059,69 @@
     .nav-links{gap:10px;font-size:12px}
     .brand{font-size:13px}
   }
+
+  /* ================= 开场：品牌光带揭开 =================
+     默认对点击透明（pointer-events:none），所以永远不会挡住页面。
+     CSS 自带 3 秒兜底自动退场；脚本就绪后会提前加 .out 更快退场。 */
+  .boot{
+    position:fixed;inset:0;z-index:99;pointer-events:none;
+    display:grid;place-items:center;
+    background:radial-gradient(80% 70% at 50% 48%,#22122C 0%,#0D0813 70%);
+    animation:bootOut .7s 3s cubic-bezier(.4,0,.2,1) forwards;
+  }
+  .boot.out{animation:bootOut .5s 0s cubic-bezier(.4,0,.2,1) forwards}
+  .boot-mark{
+    font-size:clamp(20px,4vw,30px);font-weight:700;letter-spacing:.34em;
+    color:transparent;
+    background:linear-gradient(90deg,#F3A6C4,#D9A8E8,#BFA2F5,#F3A6C4);
+    background-size:220% 100%;
+    -webkit-background-clip:text;background-clip:text;
+    animation:bootShine 1.15s linear infinite;
+  }
+  .boot-mark::after{
+    content:"";display:block;height:2px;margin-top:12px;border-radius:2px;
+    background:linear-gradient(90deg,transparent,#F3A6C4,#BFA2F5,transparent);
+    transform-origin:0 50%;
+    animation:bootBar 1.05s cubic-bezier(.3,0,.2,1) forwards;
+  }
+  @keyframes bootOut{
+    to{opacity:0;visibility:hidden}
+  }
+  @keyframes bootShine{
+    0%  {background-position:0% 50%}
+    100%{background-position:200% 50%}
+  }
+  @keyframes bootBar{
+    0%  {transform:scaleX(0);opacity:.2}
+    70% {transform:scaleX(1);opacity:1}
+    100%{transform:scaleX(1);opacity:0}
+  }
+  @media (prefers-reduced-motion:reduce){
+    /* 减少动效时直接不显示开场，避免闪烁 */
+    .boot{display:none}
+  }
 </style>
 </head>
 <body>
 
+<!-- 开场品牌光带（纯 CSS 自动退场，无脚本也能正常显示页面） -->
+<div class="boot" aria-hidden="true"><div class="boot-mark">GJMDZT</div></div>
+
 <a class="skip-link" href="#top">跳到主要内容</a>
 
-<!-- 全站照片背景（自动轮播） -->
+<!-- 全站背景：程序化极光星云 + 技术网格（实时渲染，零图片下载） -->
 <div class="bg-stage" id="bgStage" aria-hidden="true">
-  <div class="bg-layer"></div>
-  <div class="bg-layer"></div>
-  <div class="bg-layer"></div>
-  <div class="bg-layer"></div>
+  <div class="bg-mesh"></div>
+  <div class="bg-beams"></div>
+  <div class="bg-tint"></div>
+  <div class="bg-tint"></div>
+  <div class="bg-tint"></div>
+  <div class="bg-tint"></div>
+  <div class="bg-grid" id="bgGrid"></div>
+  <div class="bg-stars"></div>
 </div>
 <div class="bg-veil" aria-hidden="true"></div>
 <div class="bg-grain" aria-hidden="true"></div>
-
-<!-- 装饰：全页粉紫柔光（缓慢漂移） -->
-<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 
 <!-- 装饰：飘落花瓣和小星点（纯装饰，屏幕阅读器跳过） -->
 <div class="petals" id="petals" aria-hidden="true"></div>
@@ -1024,6 +1160,12 @@
           <div class="mood">
             <span class="dot-live"></span>
             今日状态 · <b id="moodText">正在加载…</b>
+          </div>
+          <!-- 技术感细节：三枚状态胶囊 + 实时时钟 -->
+          <div class="hero-meta" aria-hidden="true">
+            <span class="meta-chip"><i class="meta-dot"></i>研究生在读</span>
+            <span class="meta-chip">三角洲 · 常驻</span>
+            <span class="meta-chip meta-clock" id="metaClock">--:--:--</span>
           </div>
         </div>
 
@@ -1230,104 +1372,94 @@
 (function(){
   'use strict';
 
-  /* ============ 1. 背景轮播（严格串行：淡出旧图 -> 淡入新图） ============ */
-  var BG = window.GALLERY_BG || [];
-  var layers = document.querySelectorAll('.bg-layer');
-  var cur = 0, bgTimer = null, switching = false;
+  /* ============ 1. 全站背景：程序化极光星云（零图片，实时渲染） ============ */
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // 预加载器：加载某一张，回调拿到最终可用的 URL
-  var cache = {};
-  function loadPic(i, cb){
-    if (cache[i]) { cb(cache[i]); return; }
-    var item = BG[i];
-    if (!item) { cb(null); return; }
-    // 背景是铺满全屏的，用 720px 中图就够，省一半流量
-    var first = item.mid || item.webp || item.jpg;
-    var fallback = item.jpg || item.webp;
-    var img = new Image();
-    img.onload = function(){ cache[i] = img.src; cb(img.src); };
-    img.onerror = function(){
-      if (fallback && img.src.indexOf(fallback) === -1) { img.src = fallback; }
-      else { cb(null); }
-    };
-    img.src = first;
-  }
+  /* ============ 0. 开场遮罩退场（与首屏动画同步） ============ */
+  (function bootOut(){
+    var boot = document.querySelector('.boot');
+    if (!boot) return;
+    if (reduce) { boot.remove(); return; }
+    // 让开场短暂停留到首屏字体/布局稳定，再做一次柔和淡出
+    function dismiss(){
+      if (!boot.isConnected) return;
+      boot.classList.add('out');
+      setTimeout(function(){ if (boot.isConnected) boot.remove(); }, 560);
+    }
+    if (document.readyState === 'complete') setTimeout(dismiss, 260);
+    else window.addEventListener('load', function(){ setTimeout(dismiss, 120); }, { once: true });
+    // 兜底：即使 load 事件因某个资源迟迟不结束，也不让遮罩久留
+    setTimeout(dismiss, 900);
+  })();
 
-  function showLayer(i, url){
-    var el = layers[i];
-    if (!el || !url) return;
-    var val = 'url("' + url + '")';
-    el.style.backgroundImage = val;
-    // 两侧的模糊填充用同一个 URL（伪元素不能 inherit background-image）
-    el.style.setProperty('--bgimg', val);
-    // 强制一次回流，让后面 add('on') 的 opacity 过渡真正生效
-    void el.offsetWidth;
-    el.classList.add('on');
-  }
+  (function ambientBg(){
+    var grid = document.getElementById('bgGrid');
+    var stage = document.getElementById('bgStage');
+    if (!stage) return;
 
-  // 首屏：先把第一张图解码好再上屏，避免出现"空背景"
-  if (layers.length && BG.length) {
-    var first0 = BG[0];
-    var pre = new Image();
-    pre.decoding = 'async';
-    pre.onload = function(){ cache[0] = pre.src; showLayer(0, pre.src); };
-    pre.onerror = function(){
-      // WebP 不支持时退到 JPEG
-      var fb = first0.jpg || first0.webp;
-      if (fb && pre.src.indexOf(fb) === -1) { pre.src = fb; }
-    };
-    pre.src = first0.mid || first0.webp || first0.jpg;
-  }
+    var fine = window.matchMedia('(hover:hover)').matches &&
+               window.matchMedia('(pointer:fine)').matches;
 
-  function rotateBg(){
-    if (reduce || layers.length < 2 || BG.length < 2 || switching) return;
-    switching = true;
-    var oldIdx = cur;
-    var next = (cur + 1) % layers.length;
-    var done = false, guard = null;
+    // 网格焦点跟随光标：只改两个 CSS 变量，交给合成器处理
+    if (grid && fine && !reduce) {
+      var raf = null, tx = 50, ty = 30, cx = 50, cy = 30, priming = true;
+      function tick(){
+        cx += (tx - cx) * 0.08;
+        cy += (ty - cy) * 0.08;
+        grid.style.setProperty('--mx', cx.toFixed(2) + '%');
+        grid.style.setProperty('--my', cy.toFixed(2) + '%');
+        if (Math.abs(tx - cx) < 0.05 && Math.abs(ty - cy) < 0.05) { raf = null; return; }
+        raf = requestAnimationFrame(tick);
+      }
+      function kick(){ if (!raf) raf = requestAnimationFrame(tick); }
 
-    // 无论 transitionend 有没有来，都保证流程走下去（兜底）
-    function finish(url){
-      if (done) return;
-      done = true;
-      if (guard) { clearTimeout(guard); guard = null; }
-      showLayer(next, url);
-      cur = next;
-      switching = false;
+      window.addEventListener('pointermove', function(e){
+        if (priming) { cx = tx = e.clientX / window.innerWidth * 100;
+                       cy = ty = e.clientY / window.innerHeight * 100; priming = false; }
+        tx = e.clientX / window.innerWidth * 100;
+        ty = e.clientY / window.innerHeight * 100;
+        kick();
+      }, { passive: true });
     }
 
-    loadPic(next, function(url){
-      if (!url) { switching = false; return; }
+    // 滚到不同区块时切换柔光色调：只切 opacity，交给合成器交叉淡入
+    var tints = stage.querySelectorAll('.bg-tint');
+    var secs = document.querySelectorAll('section[id]');
+    if (tints.length && secs.length && !reduce) {
+      var lastTint = -1, tintTick = false;
 
-      // 先监听旧图淡出完成，再淡入新图（绝对不重叠）
-      layers[oldIdx].addEventListener('transitionend', function(ev){
-        if (ev.propertyName === 'opacity') finish(url);
-      }, { once: true });
+      function pickTint(){
+        tintTick = false;
+        var mid = window.innerHeight * 0.5;
+        var best = 0, bestDist = Infinity;
+        for (var i = 0; i < secs.length; i++) {
+          var r = secs[i].getBoundingClientRect();
+          // 区块中心到视口中线的距离，取最近的那个
+          var d = Math.abs((r.top + r.bottom) / 2 - mid);
+          if (d < bestDist) { bestDist = d; best = i; }
+        }
+        var idx = best % tints.length;
+        if (idx === lastTint) return;
+        lastTint = idx;
+        for (var k = 0; k < tints.length; k++) {
+          tints[k].classList.toggle('on', k === idx);
+        }
+      }
+      function onTintScroll(){
+        if (!tintTick) { tintTick = true; requestAnimationFrame(pickTint); }
+      }
+      window.addEventListener('scroll', onTintScroll, { passive: true });
+      window.addEventListener('resize', onTintScroll, { passive: true });
+      pickTint();
+    }
 
-      // 兜底：比 CSS 过渡时长稍长一点即可，空窗期越短越好
-      guard = setTimeout(function(){ finish(url); }, 500);
-
-      layers[oldIdx].classList.remove('on');
-    });
-  }
-  if (!reduce && BG.length > 1) {
-    bgTimer = setInterval(rotateBg, 8000);
-    // 页面切到后台时停掉，省电；切回来恢复
-    document.addEventListener('visibilitychange', function(){
-      if (document.hidden) { clearInterval(bgTimer); bgTimer = null; }
-      else if (!bgTimer) { bgTimer = setInterval(rotateBg, 8000); }
-    });
-  }
-  // 系统在浏览器运行中切换"减少动效"时也跟着响应
-  var mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (mqReduce.addEventListener) {
-    mqReduce.addEventListener('change', function(e){
-      reduce = e.matches;
-      if (reduce) { clearInterval(bgTimer); bgTimer = null; }
-      else if (!bgTimer && BG.length > 1) { bgTimer = setInterval(rotateBg, 8000); }
-    });
-  }
+    // 手机上省电：停掉背景动画
+    if (window.matchMedia('(hover:none)').matches) {
+      var m = stage.querySelector('.bg-mesh'), st = stage.querySelector('.bg-stars');
+      if (m) m.style.animation = 'none';
+      if (st) st.style.animation = 'none';
+    }
+  })();
 
   /* ============ 2. 图库数据 ============ */
   var ITEMS = window.GALLERY_ITEMS || [];
@@ -1826,6 +1958,24 @@
     else                        text = '该睡了，明天再战 🌙';
 
     el.textContent = text;
+  })();
+
+  /* ============ 9.1 首屏实时时钟（技术感细节） ============ */
+  (function heroClock(){
+    var el = document.getElementById('metaClock');
+    if (!el) return;
+    function pad(n){ return n < 10 ? '0' + n : '' + n; }
+    function tick(){
+      var d = new Date();
+      el.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    }
+    tick();
+    // 页面在后台时不跑，切回来立刻对齐一次
+    var timer = setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', function(){
+      if (document.hidden) { clearInterval(timer); timer = null; }
+      else if (!timer) { tick(); timer = setInterval(tick, 1000); }
+    }, { passive: true });
   })();
 
   /* ============ 10. 图库卡片 3D 跟随鼠标（手机上无 hover，跳过） ============ */
